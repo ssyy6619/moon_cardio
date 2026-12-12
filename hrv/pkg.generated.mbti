@@ -1,0 +1,44 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ssyy6619/moon_cardio/hrv"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compute_time_domain(Array[Double]) -> TimeDomainMetrics raise HrvError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror HrvError {
+  InsufficientData(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct TimeDomainMetrics {
+  count : Int32
+  mean_nn_ms : Double
+  sdnn_ms : Double
+  rmssd_ms : Double
+  sdsd_ms : Double
+  nn50 : Int32
+  pnn50 : Double
+  nn20 : Int32
+  pnn20 : Double
+  cvnn : Double
+  cvsd : Double
+  median_nn_ms : Double
+  mad_nn_ms : Double
+  iqr_nn_ms : Double
+  mean_hr_bpm : Double
+  std_hr_bpm : Double
+  min_hr_bpm : Double
+  max_hr_bpm : Double
+  hti : Double
+  tinn_ms : Double
+}
+
+// Type aliases
+
+// Traits
