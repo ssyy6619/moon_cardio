@@ -3,10 +3,23 @@ package "ssyy6619/moon_cardio/hrv"
 
 import {
   "moonbitlang/core/debug",
+  "ssyy6619/moon_cardio/dsp",
 }
 
 // Values
+pub fn approx_entropy(Array[Double], m? : Int32, r_factor? : Double) -> Double
+
+pub fn compute_frequency_domain_lomb(Array[Double], num_freqs? : Int32) -> FrequencyDomainMetrics raise HrvError
+
+pub fn compute_frequency_domain_welch(Array[Double], resample_fs? : Double) -> FrequencyDomainMetrics raise HrvError
+
+pub fn compute_nonlinear(Array[Double]) -> NonlinearMetrics raise HrvError
+
 pub fn compute_time_domain(Array[Double]) -> TimeDomainMetrics raise HrvError
+
+pub fn dfa_exponent(Array[Double], Int32, Int32) -> Double
+
+pub fn sample_entropy(Array[Double], m? : Int32, r_factor? : Double) -> Double
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -15,6 +28,36 @@ pub suberror HrvError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FrequencyDomainMetrics {
+  method_name : String
+  vlf_ms2 : Double
+  lf_ms2 : Double
+  hf_ms2 : Double
+  total_power_ms2 : Double
+  lf_hf_ratio : Double
+  lf_norm : Double
+  hf_norm : Double
+  vlf_peak_hz : Double
+  lf_peak_hz : Double
+  hf_peak_hz : Double
+  psd : @dsp.PsdResult
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NonlinearMetrics {
+  sd1_ms : Double
+  sd2_ms : Double
+  sd1_sd2_ratio : Double
+  ellipse_area_ms2 : Double
+  csi : Double
+  cvi : Double
+  sample_entropy : Double
+  approx_entropy : Double
+  dfa_alpha1 : Double
+  dfa_alpha2 : Double
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct TimeDomainMetrics {
   count : Int32
