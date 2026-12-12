@@ -6,6 +6,7 @@ pub suberror WfdbError {
   UnsupportedFormat(Int32)
   InvalidSignalData(String)
   ChecksumMismatch(channel~ : Int32, expected~ : Int32, actual~ : Int32)
+  InvalidAnnotation(String)
 }
 
 ///|

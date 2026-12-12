@@ -6,7 +6,13 @@ import {
 }
 
 // Values
+pub fn annotation_symbol(Int32) -> String
+
+pub fn annotations_to_rr_ms(Array[Annotation], Double, normal_only? : Bool) -> Array[Double]
+
 pub fn compute_checksum(Array[Int32]) -> Int32
+
+pub fn decode_annotations(Bytes) -> Array[Annotation] raise WfdbError
 
 pub fn decode_format16(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
 
@@ -18,13 +24,23 @@ pub fn decode_format80(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32)
 
 pub fn decode_signals(RecordHeader, Bytes, verify_checksum? : Bool) -> SignalData raise WfdbError
 
+pub fn encode_annotations(Array[Annotation]) -> Bytes raise WfdbError
+
 pub fn encode_format16(Array[Array[Int32]]) -> Bytes raise WfdbError
 
 pub fn encode_format212(Array[Array[Int32]]) -> Bytes raise WfdbError
 
 pub fn encode_record(String, Double, Array[Array[Double]], format? : Int32, gain? : Double, baseline? : Int32, descriptions? : Array[String], comments? : Array[String]) -> (RecordHeader, Bytes) raise WfdbError
 
+pub fn extract_beat_samples(Array[Annotation], normal_only? : Bool) -> Array[Int32]
+
+pub fn is_beat_code(Int32) -> Bool
+
+pub fn is_normal_beat_code(Int32) -> Bool
+
 pub fn parse_header(String) -> RecordHeader raise WfdbError
+
+pub fn symbol_to_code(String) -> Int32?
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -33,9 +49,22 @@ pub suberror WfdbError {
   UnsupportedFormat(Int32)
   InvalidSignalData(String)
   ChecksumMismatch(channel~ : Int32, expected~ : Int32, actual~ : Int32)
+  InvalidAnnotation(String)
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Annotation {
+  sample : Int32
+  code : Int32
+  symbol : String
+  subtyp : Int32
+  chan : Int32
+  num : Int32
+  aux : String
+}
+pub fn Annotation::new(Int32, Int32, subtyp? : Int32, chan? : Int32, num? : Int32, aux? : String) -> Self
+
 #derive(Eq, @debug.Debug)
 pub(all) struct RecordHeader {
   record_name : String
