@@ -16,6 +16,10 @@ pub fn butterworth_lowpass(Double, Double) -> Biquad raise DspError
 
 pub fn clean_ecg(Array[Double], Double, lowcut_hz? : Double, highcut_hz? : Double, powerline_hz? : Double?) -> Array[Double] raise DspError
 
+pub fn detect_r_peaks_pan_tompkins(Array[Double], Double) -> Array[Int32] raise DspError
+
+pub fn evaluate_r_peaks(Array[Int32], Array[Int32], Double, tolerance_ms? : Double) -> DetectorMetrics
+
 pub fn filtfilt_biquad(Biquad, Array[Double]) -> Array[Double]
 
 pub fn filtfilt_sos(Array[Biquad], Array[Double]) -> Array[Double]
@@ -36,6 +40,17 @@ pub(all) struct Biquad {
   b2 : Double
   a1 : Double
   a2 : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DetectorMetrics {
+  true_positives : Int32
+  false_positives : Int32
+  false_negatives : Int32
+  sensitivity : Double
+  ppv : Double
+  f1 : Double
+  mean_abs_error_ms : Double
 }
 
 // Type aliases
