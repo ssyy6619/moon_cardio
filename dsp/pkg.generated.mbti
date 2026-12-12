@@ -8,6 +8,8 @@ import {
 // Values
 pub fn apply_biquad(Biquad, Array[Double]) -> Array[Double]
 
+pub fn band_power(PsdResult, Double, Double) -> Double
+
 pub fn butterworth_bandpass(Double, Double, Double) -> Array[Biquad] raise DspError
 
 pub fn butterworth_highpass(Double, Double) -> Biquad raise DspError
@@ -22,17 +24,35 @@ pub fn detect_r_peaks_pan_tompkins(Array[Double], Double) -> Array[Int32] raise 
 
 pub fn evaluate_r_peaks(Array[Int32], Array[Int32], Double, tolerance_ms? : Double) -> DetectorMetrics
 
+pub fn fft_radix2(Array[Complex]) -> Array[Complex] raise DspError
+
 pub fn filtfilt_biquad(Biquad, Array[Double]) -> Array[Double]
 
 pub fn filtfilt_sos(Array[Biquad], Array[Double]) -> Array[Double]
 
+pub fn hamming_window(Int32) -> Array[Double]
+
+pub fn hann_window(Int32) -> Array[Double]
+
+pub fn ifft_radix2(Array[Complex]) -> Array[Complex] raise DspError
+
+pub fn is_power_of_two(Int32) -> Bool
+
+pub fn lomb_scargle_psd(Array[Double], Array[Double], f_min_hz? : Double, f_max_hz? : Double, num_freqs? : Int32) -> PsdResult raise DspError
+
+pub fn next_power_of_two(Int32) -> Int32
+
 pub fn notch_filter(Double, Double, q? : Double) -> Biquad raise DspError
+
+pub fn peak_frequency(PsdResult, Double, Double) -> Double
 
 pub fn r_peaks_to_rr_ms(Array[Int32], Double) -> Array[Double] raise DspError
 
 pub fn resample_cubic_spline(Array[Double], Array[Double], target_fs? : Double) -> UniformSeries raise DspError
 
 pub fn rr_timestamps_sec(Array[Double]) -> Array[Double]
+
+pub fn welch_psd(Array[Double], Double, nperseg? : Int32, nfft? : Int32) -> PsdResult raise DspError
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -58,6 +78,15 @@ pub(all) struct CleanedRr {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Complex {
+  re : Double
+  im : Double
+}
+pub fn Complex::abs(Self) -> Double
+pub fn Complex::new(Double, Double) -> Self
+pub fn Complex::norm_sq(Self) -> Double
+
+#derive(Eq, @debug.Debug)
 pub(all) struct DetectorMetrics {
   true_positives : Int32
   false_positives : Int32
@@ -66,6 +95,12 @@ pub(all) struct DetectorMetrics {
   ppv : Double
   f1 : Double
   mean_abs_error_ms : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PsdResult {
+  freqs_hz : Array[Double]
+  psd : Array[Double]
 }
 
 #derive(Eq, @debug.Debug)
