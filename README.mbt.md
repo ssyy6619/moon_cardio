@@ -2,42 +2,98 @@
 
 [中文说明 (Chinese README)](./README_CN.md)
 
-**Pure MoonBit biomedical ECG/WFDB parser, QRS detector, and clinical Heart Rate Variability (HRV) analysis engine — zero FFI, multi-target (`wasm`, `wasm-gc`, `js`, `native`).**
+**Pure MoonBit biomedical ECG/WFDB format parser, Pan-Tompkins QRS detector, clinical Heart Rate Variability (HRV) engine, and SVG visualizer — zero external FFI dependencies, multi-target (`wasm`, `wasm-gc`, `js`, `native`).**
 
-## Why `moon_cardio`?
+## Highlights
 
-Biomedical physiological signal processing (ECG, PPG, RR tachograms, PhysioNet WFDB datasets) traditionally relies on heavy C/Python stacks (`wfdb`, `NeuroKit2`, `SciPy`). `moon_cardio` brings a clean, specification-compliant, zero-dependency implementation to the MoonBit ecosystem that compiles seamlessly to WebAssembly, JavaScript, and Native binaries.
+- **PhysioNet WFDB Standard Codec (`wfdb`)**: Full `.hea` header parser/serializer, `.dat` binary signal decoders/encoders for **Format 16**, **Format 61**, **Format 80**, and **Format 212** (MIT-BIH 12-bit packed) with signed 16-bit checksum verification, plus **MIT-BIH `.atr`** annotation binary codec (including PDP-11 32-bit `SKIP`, `NUM`, `SUB`, `CHN`, and `AUX`).
+- **Clinical ECG Signal Processing (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector (adaptive dual thresholds, searchback, T-wave discrimination, exact peak refinement), Malik/median ectopic beat cleaning, $O(n)$ natural cubic spline resampling, Radix-2 FFT, Welch PSD, and uneven-sampling Lomb-Scargle periodogram.
+- **Complete Clinical HRV Suite (`hrv`)**:
+  - **Time-Domain & Geometric**: `MeanNN`, `SDNN`, `RMSSD`, `SDSD`, `NN50`/`pNN50`, `NN20`/`pNN20`, `CVNN`, `CVSD`, `MedianNN`, `MAD`, `IQR`, `HTI` (1/128 s histogram), `TINN`.
+  - **Frequency-Domain**: `VLF` (0.0033–0.04 Hz), `LF` (0.04–0.15 Hz), `HF` (0.15–0.40 Hz), `Total Power`, `LF/HF`, `LFn`, `HFn`, peak frequencies — via both **Welch PSD** and **Lomb-Scargle PSD**.
+  - **Nonlinear**: Poincaré `SD1`/`SD2`/`SD1:SD2`/ellipse area/`CSI`/`CVI`, **Sample Entropy (`SampEn`)**, **Approximate Entropy (`ApEn`)**, and **Detrended Fluctuation Analysis (`DFA α1`, `DFA α2`)**.
+- **Zero-Dependency Clinical SVG Charts (`viz`)**: Standard 5mm/1mm pink-grid ECG rhythm strip with R-peak markers, Poincaré scatter + 45° SD1/SD2 confidence ellipse, and shaded VLF/LF/HF PSD plots.
+- **Cross-Validated Against Python / SciPy**: Filter coefficients match `scipy.signal.butter` to $< 10^{-10}$; Time-Domain, Poincaré, Sample Entropy, and DFA α1 match independent Python reference implementations to $< 10^{-9}$.
 
-## Architecture & Package Roadmap
+## Visual Output Gallery (Generated Directly by `moon_cardio`)
 
-| Package | Responsibility | Status |
-| :--- | :--- | :--- |
-| `ssyy6619/moon_cardio/wfdb` | PhysioNet WFDB `.hea` header, `.dat` (Format 16 & Format 212) signal codec with 16-bit checksum verification, `.atr` MIT-BIH annotation binary codec | Milestone 1 (In Progress) |
-| `ssyy6619/moon_cardio/dsp` | Zero-phase Butterworth IIR filters (`filtfilt`), 50/60 Hz Notch filter, Pan-Tompkins R-peak detector, RR artifact filtering, Radix-2 FFT, Welch PSD & Lomb-Scargle periodogram | Milestone 2 (Planned) |
-| `ssyy6619/moon_cardio/hrv` | Clinical HRV engine: Time-domain (`SDNN`, `RMSSD`, `pNN50`, `HTI`, `TINN`), Frequency-domain (`VLF`/`LF`/`HF`, `LF/HF`), Nonlinear (`Poincaré SD1/SD2`, `SampEn`, `ApEn`, `DFA α1/α2`), JSON & Markdown reports | Milestone 3 (Planned) |
-| `ssyy6619/moon_cardio/viz` | Zero-dependency SVG clinical ECG strip chart (5mm/1mm grid), Poincaré scatter/ellipse plot, and HRV PSD band plot | Milestone 4 (Planned) |
-| `ssyy6619/moon_cardio/synth` | Synthetic P-QRS-T ECG & RSA tachogram generator for reproducible demos, benchmarks, and accuracy testing | Milestone 4 (Planned) |
-| `ssyy6619/moon_cardio` | Unified end-to-end facade (`analyze_ecg`, `analyze_rr`, `analyze_wfdb`) & runnable CLI (`cmd/main`) | Milestone 4 (Planned) |
+### Clinical ECG Rhythm Strip (5mm / 1mm Millimeter Paper Grid + Detected R-Peaks)
 
-## Quick Start
+![ECG Rhythm Strip](./docs/assets/ecg_strip.svg)
 
-```bash
-# Type-check with warnings denied
-moon check --deny-warn
+### Poincaré Plot & HRV Power Spectral Density (Lomb-Scargle)
 
-# Run tests across targets
-moon test --target all
+| Poincaré Plot (`SD1` / `SD2` Ellipse) | HRV PSD (`VLF` / `LF` / `HF` Bands) |
+| :---: | :---: |
+| ![Poincaré Plot](./docs/assets/poincare.svg) | ![HRV PSD](./docs/assets/psd.svg) |
 
-# Run the demo CLI
-moon run cmd/main
+## Quick Example (Verified Doctest)
+
+```mbt check
+///|
+test "quick start: analyze RR intervals and generate report" {
+  let rr = [
+    812.0, 825.0, 840.0, 818.0, 795.0, 780.0, 792.0, 815.0, 838.0, 855.0, 848.0,
+    820.0, 790.0, 775.0, 788.0, 810.0, 842.0, 868.0, 860.0, 830.0,
+  ]
+  let report = @moon_cardio.analyze_rr(rr, record_name="resting_demo")
+  assert_eq(report.time_domain.count, 20)
+  assert_true(report.time_domain.sdnn_ms > 20.0)
+  assert_true(report.nonlinear.sd1_ms > 10.0)
+  assert_true(report.to_markdown().contains("resting_demo"))
+}
 ```
 
-## Clinical & Technical References
+## Architecture
 
-- PhysioNet WFDB Applications Guide & Signal/Annotation Format Specifications (Format 16, Format 212, MIT-BIH `.hea` / `.atr`)
+| Package | Responsibility |
+| :--- | :--- |
+| `ssyy6619/moon_cardio` | High-level facade (`analyze_ecg`, `analyze_rr`, `analyze_wfdb`, `render_report_svgs`, Markdown/JSON reports) |
+| `ssyy6619/moon_cardio/wfdb` | PhysioNet WFDB `.hea`, `.dat` (Format 16/61/80/212 + 16-bit checksums), `.atr` MIT-BIH binary annotations |
+| `ssyy6619/moon_cardio/dsp` | Butterworth/Notch IIR biquads, zero-phase `filtfilt`, Pan-Tompkins QRS detector, RR cleaning, cubic spline, FFT, Welch & Lomb-Scargle PSD |
+| `ssyy6619/moon_cardio/hrv` | Time-domain, Geometric (`HTI`/`TINN`), Frequency-domain (Welch & Lomb-Scargle), Nonlinear (`SD1`/`SD2`, `SampEn`, `ApEn`, `DFA α1/α2`) |
+| `ssyy6619/moon_cardio/viz` | Zero-dependency SVG ECG strip, Poincaré plot, and PSD band visualization |
+| `ssyy6619/moon_cardio/synth` | Synthetic P-QRS-T Lead II ECG and RSA tachogram generator with deterministic noise |
+| `cmd/main` | Runnable CLI exporting Markdown reports, JSON summaries, and SVG charts |
+
+## CLI Usage
+
+```bash
+# Run full synthetic WFDB Format 212 -> Pan-Tompkins -> HRV demo (Markdown output)
+moon run cmd/main
+
+# Export JSON metrics
+moon run cmd/main -- --json
+
+# Export clinical SVG charts
+moon run cmd/main -- --ecg-svg > ecg.svg
+moon run cmd/main -- --poincare-svg > poincare.svg
+moon run cmd/main -- --psd-svg > psd.svg
+
+# Verify lint, formatting, and multi-target tests
+moon check --deny-warn
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js
+```
+
+## Numerical Validation Summary
+
+| Component | Reference Baseline | Agreement |
+| :--- | :--- | :--- |
+| Butterworth 2nd-order LP/HP (`dsp`) | `scipy.signal.butter` | `< 1e-10` coefficient error |
+| Welch PSD (`dsp`) | `scipy.signal.welch` (Hann, 50% overlap) | Exact peak frequency; `< 1%` band power diff |
+| Time-Domain + Poincaré + SampEn + DFA (`hrv`) | Independent Python reference | `< 1e-9` absolute error |
+| Pan-Tompkins QRS Detector (`dsp`) | Clean & noisy 360 Hz synthetic ECG | `100%` F1 clean (`< 3 ms` MAE); `> 98%` F1 under baseline wander + 50 Hz hum + Gaussian noise |
+
+## References
+
+- PhysioNet WFDB Applications Guide & MIT-BIH Signal/Annotation Format Specifications
 - Pan, J., & Tompkins, W. J. (1985). *A Real-Time QRS Detection Algorithm*. IEEE Trans. Biomed. Eng.
-- Task Force of the European Society of Cardiology & NASPE (1996). *Heart Rate Variability: Standards of Measurement, Physiological Interpretation, and Clinical Use*.
-- Shaffer, F., & Ginsberg, J. P. (2017). *An Overview of Heart Rate Variability Metrics and Norms*. Frontiers in Public Health.
+- Task Force of ESC & NASPE (1996). *Heart Rate Variability: Standards of Measurement, Physiological Interpretation, and Clinical Use*.
+- Brennan, M., Palaniswami, M., & Kamen, P. (2001). *Do Existing Measures of Poincaré Plot Geometry Reflect Nonlinear Features of Heart Rate Variability?* IEEE TBME.
+- Richman, J. S., & Moorman, J. R. (2000). *Physiological Time-Series Analysis Using Approximate Entropy and Sample Entropy*. Am. J. Physiol.
+- Peng, C. K. et al. (1995). *Quantification of Scaling Exponents and Crossover Phenomena in Nonstationary Heartbeat Time Series*. Chaos.
 
 ## License
 
