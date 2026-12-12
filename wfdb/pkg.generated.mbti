@@ -6,12 +6,33 @@ import {
 }
 
 // Values
+pub fn compute_checksum(Array[Int32]) -> Int32
+
+pub fn decode_format16(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
+
+pub fn decode_format212(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
+
+pub fn decode_format61(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
+
+pub fn decode_format80(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
+
+pub fn decode_signals(RecordHeader, Bytes, verify_checksum? : Bool) -> SignalData raise WfdbError
+
+pub fn encode_format16(Array[Array[Int32]]) -> Bytes raise WfdbError
+
+pub fn encode_format212(Array[Array[Int32]]) -> Bytes raise WfdbError
+
+pub fn encode_record(String, Double, Array[Array[Double]], format? : Int32, gain? : Double, baseline? : Int32, descriptions? : Array[String], comments? : Array[String]) -> (RecordHeader, Bytes) raise WfdbError
+
 pub fn parse_header(String) -> RecordHeader raise WfdbError
 
 // Errors
 #derive(Eq, @debug.Debug)
 pub suberror WfdbError {
   InvalidHeader(String)
+  UnsupportedFormat(Int32)
+  InvalidSignalData(String)
+  ChecksumMismatch(channel~ : Int32, expected~ : Int32, actual~ : Int32)
 }
 
 // Types and methods
@@ -30,6 +51,13 @@ pub(all) struct RecordHeader {
   comments : Array[String]
 }
 pub fn RecordHeader::to_hea_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SignalData {
+  header : RecordHeader
+  digital : Array[Array[Int32]]
+  physical : Array[Array[Double]]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SignalSpec {
