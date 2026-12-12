@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ssyy6619/moon_cardio/viz"
+
+import {
+  "ssyy6619/moon_cardio/hrv",
+}
+
+// Values
+pub fn render_ecg_strip_svg(Array[Double], Double, Array[Int32], start_sec? : Double, duration_sec? : Double, title? : String, width? : Int32, height? : Int32) -> String
+
+pub fn render_poincare_svg(Array[Double], @hrv.NonlinearMetrics, title? : String, size? : Int32) -> String
+
+pub fn render_psd_svg(@hrv.FrequencyDomainMetrics, title? : String, width? : Int32, height? : Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
