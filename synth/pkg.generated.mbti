@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ssyy6619/moon_cardio/synth"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn generate_ecg(EcgSimConfig) -> SyntheticEcg
+
+pub fn generate_rr_tachogram(Double, mean_hr_bpm? : Double, lf_amp_ms? : Double, lf_freq_hz? : Double, hf_amp_ms? : Double, hf_freq_hz? : Double, jitter_ms? : Double, seed? : UInt64) -> Array[Double]
+
+pub fn pqrst_wave(Double) -> Double
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct EcgSimConfig {
+  sampling_freq : Double
+  duration_sec : Double
+  mean_hr_bpm : Double
+  lf_amp_ms : Double
+  lf_freq_hz : Double
+  hf_amp_ms : Double
+  hf_freq_hz : Double
+  baseline_wander_mv : Double
+  baseline_freq_hz : Double
+  powerline_mv : Double
+  powerline_freq_hz : Double
+  noise_std_mv : Double
+  seed : UInt64
+}
+pub fn EcgSimConfig::default(duration_sec? : Double, sampling_freq? : Double, mean_hr_bpm? : Double, lf_amp_ms? : Double, hf_amp_ms? : Double, baseline_wander_mv? : Double, powerline_mv? : Double, noise_std_mv? : Double, seed? : UInt64) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SyntheticEcg {
+  sampling_freq : Double
+  samples : Array[Double]
+  true_r_peaks : Array[Int32]
+  true_rr_ms : Array[Double]
+}
+
+// Type aliases
+
+// Traits
