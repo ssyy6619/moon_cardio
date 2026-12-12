@@ -1,0 +1,57 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ssyy6619/moon_cardio/wfdb"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse_header(String) -> RecordHeader raise WfdbError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror WfdbError {
+  InvalidHeader(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordHeader {
+  record_name : String
+  num_segments : Int32?
+  num_signals : Int32
+  sampling_freq : Double
+  counter_freq : Double?
+  base_counter : Double?
+  num_samples : Int32
+  base_time : String?
+  base_date : String?
+  signals : Array[SignalSpec]
+  comments : Array[String]
+}
+pub fn RecordHeader::to_hea_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SignalSpec {
+  file_name : String
+  format : Int32
+  samples_per_frame : Int32
+  skew : Int32
+  byte_offset : Int32
+  gain : Double
+  baseline : Int32
+  units : String
+  adc_res : Int32
+  adc_zero : Int32
+  init_value : Int32
+  checksum : Int32
+  block_size : Int32
+  description : String
+}
+pub fn SignalSpec::adc_to_physical(Self, Int32) -> Double
+pub fn SignalSpec::new(String, Int32, gain? : Double, baseline? : Int32, units? : String, adc_res? : Int32, adc_zero? : Int32, init_value? : Int32, checksum? : Int32, block_size? : Int32, samples_per_frame? : Int32, skew? : Int32, byte_offset? : Int32, description? : String) -> Self
+pub fn SignalSpec::physical_to_adc(Self, Double) -> Int32
+
+// Type aliases
+
+// Traits
