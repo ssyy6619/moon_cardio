@@ -1,11 +1,49 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "ssyy6619/moon_cardio"
 
+import {
+  "moonbitlang/core/debug",
+  "ssyy6619/moon_cardio/dsp",
+  "ssyy6619/moon_cardio/hrv",
+  "ssyy6619/moon_cardio/wfdb",
+}
+
 // Values
+pub fn analyze_ecg(Array[Double], Double, record_name? : String, powerline_hz? : Double?) -> CardioReport raise CardioError
+
+pub fn analyze_rr(Array[Double], record_name? : String, clean_artifacts? : Bool) -> CardioReport raise CardioError
+
+pub fn analyze_wfdb(String, Bytes, channel? : Int32, verify_checksum? : Bool, powerline_hz? : Double?) -> CardioReport raise CardioError
+
+pub fn render_report_svgs(Array[Double], CardioReport, strip_duration_sec? : Double) -> (String, String, String)
+
+pub fn run_synthetic_demo() -> (CardioReport, String, String, String) raise CardioError
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub suberror CardioError {
+  Wfdb(@wfdb.WfdbError)
+  Dsp(@dsp.DspError)
+  Hrv(@hrv.HrvError)
+  InvalidChannel(Int32)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CardioReport {
+  record_name : String
+  sampling_freq : Double
+  duration_sec : Double
+  r_peaks : Array[Int32]
+  raw_rr_ms : Array[Double]
+  cleaned_rr : @dsp.CleanedRr
+  time_domain : @hrv.TimeDomainMetrics
+  freq_welch : @hrv.FrequencyDomainMetrics
+  freq_lomb : @hrv.FrequencyDomainMetrics
+  nonlinear : @hrv.NonlinearMetrics
+}
+pub fn CardioReport::to_json_string(Self) -> String
+pub fn CardioReport::to_markdown(Self) -> String
 
 // Type aliases
 
