@@ -1,0 +1,5 @@
+// import {
+//   "ssyy6619/moon_cardio" @lib,
+// }
+
+pkgtype(kind: "executable")
