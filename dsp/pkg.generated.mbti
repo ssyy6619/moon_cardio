@@ -16,6 +16,8 @@ pub fn butterworth_lowpass(Double, Double) -> Biquad raise DspError
 
 pub fn clean_ecg(Array[Double], Double, lowcut_hz? : Double, highcut_hz? : Double, powerline_hz? : Double?) -> Array[Double] raise DspError
 
+pub fn clean_rr_intervals(Array[Double], min_rr_ms? : Double, max_rr_ms? : Double, max_rel_change? : Double, interpolate? : Bool) -> CleanedRr
+
 pub fn detect_r_peaks_pan_tompkins(Array[Double], Double) -> Array[Int32] raise DspError
 
 pub fn evaluate_r_peaks(Array[Int32], Array[Int32], Double, tolerance_ms? : Double) -> DetectorMetrics
@@ -25,6 +27,12 @@ pub fn filtfilt_biquad(Biquad, Array[Double]) -> Array[Double]
 pub fn filtfilt_sos(Array[Biquad], Array[Double]) -> Array[Double]
 
 pub fn notch_filter(Double, Double, q? : Double) -> Biquad raise DspError
+
+pub fn r_peaks_to_rr_ms(Array[Int32], Double) -> Array[Double] raise DspError
+
+pub fn resample_cubic_spline(Array[Double], Array[Double], target_fs? : Double) -> UniformSeries raise DspError
+
+pub fn rr_timestamps_sec(Array[Double]) -> Array[Double]
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -43,6 +51,13 @@ pub(all) struct Biquad {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct CleanedRr {
+  nn_ms : Array[Double]
+  rejected_indices : Array[Int32]
+  artifact_ratio : Double
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct DetectorMetrics {
   true_positives : Int32
   false_positives : Int32
@@ -51,6 +66,13 @@ pub(all) struct DetectorMetrics {
   ppv : Double
   f1 : Double
   mean_abs_error_ms : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UniformSeries {
+  sampling_freq : Double
+  times_sec : Array[Double]
+  values : Array[Double]
 }
 
 // Type aliases
