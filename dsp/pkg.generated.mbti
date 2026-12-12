@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ssyy6619/moon_cardio/dsp"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn apply_biquad(Biquad, Array[Double]) -> Array[Double]
+
+pub fn butterworth_bandpass(Double, Double, Double) -> Array[Biquad] raise DspError
+
+pub fn butterworth_highpass(Double, Double) -> Biquad raise DspError
+
+pub fn butterworth_lowpass(Double, Double) -> Biquad raise DspError
+
+pub fn clean_ecg(Array[Double], Double, lowcut_hz? : Double, highcut_hz? : Double, powerline_hz? : Double?) -> Array[Double] raise DspError
+
+pub fn filtfilt_biquad(Biquad, Array[Double]) -> Array[Double]
+
+pub fn filtfilt_sos(Array[Biquad], Array[Double]) -> Array[Double]
+
+pub fn notch_filter(Double, Double, q? : Double) -> Biquad raise DspError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror DspError {
+  InvalidParameter(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Biquad {
+  b0 : Double
+  b1 : Double
+  b2 : Double
+  a1 : Double
+  a2 : Double
+}
+
+// Type aliases
+
+// Traits

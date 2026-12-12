@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/math",
+}
+
+import {
+  "ssyy6619/moon_cardio/synth",
+} for "test"
