@@ -8,6 +8,8 @@ import {
 // Values
 pub fn apply_biquad(Biquad, Array[Double]) -> Array[Double]
 
+pub fn assess_ecg_sqi(Array[Double], Double) -> EcgSqi raise DspError
+
 pub fn band_power(PsdResult, Double, Double) -> Double
 
 pub fn butterworth_bandpass(Double, Double, Double) -> Array[Biquad] raise DspError
@@ -21,6 +23,8 @@ pub fn clean_ecg(Array[Double], Double, lowcut_hz? : Double, highcut_hz? : Doubl
 pub fn clean_rr_intervals(Array[Double], min_rr_ms? : Double, max_rr_ms? : Double, max_rel_change? : Double, interpolate? : Bool) -> CleanedRr
 
 pub fn detect_r_peaks_pan_tompkins(Array[Double], Double) -> Array[Int32] raise DspError
+
+pub fn estimate_respiration_rate(Array[Double], Array[Int32], Double, use_amplitude? : Bool, min_resp_hz? : Double, max_resp_hz? : Double) -> EdrEstimate raise DspError
 
 pub fn evaluate_r_peaks(Array[Int32], Array[Int32], Double, tolerance_ms? : Double) -> DetectorMetrics
 
@@ -98,9 +102,33 @@ pub(all) struct DetectorMetrics {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct EcgSqi {
+  kurtosis : Double
+  qrs_power_ratio : Double
+  baseline_power_ratio : Double
+  flatline_ratio : Double
+  grade : SignalQualityGrade
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EdrEstimate {
+  resp_rate_bpm : Double
+  resp_freq_hz : Double
+  spectral_purity : Double
+  method_name : String
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct PsdResult {
   freqs_hz : Array[Double]
   psd : Array[Double]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SignalQualityGrade {
+  Good
+  Acceptable
+  Poor
 }
 
 #derive(Eq, @debug.Debug)
