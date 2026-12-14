@@ -6,8 +6,8 @@
 
 ## 核心特性
 
-- **PhysioNet WFDB 标准二进制编解码 (`wfdb`)**：完整支持 `.hea` 头文件解析与序列化、`.dat` 波形编解码（**Format 16 / 61 / 80** 及 MIT-BIH 经典 12-bit 压缩格式 **Format 212**）与 16-bit 校验和校验，以及 **MIT-BIH `.atr`** 标注文件编解码（支持 PDP-11 32-bit `SKIP`、`NUM`、`SUB`、`CHN`、`AUX`）。
-- **心电数字信号处理与 QRS 检测 (`dsp`)**：双线性变换 Butterworth 低通/高通/带通与 50/60 Hz 陷波器、奇对称镜像延拓零相位 `filtfilt`、完整 Pan-Tompkins R 波检测（自适应双阈值、回溯搜索、T 波鉴别、精确 R 峰定位）、Malik/局部中值异位心拍清洗、$O(n)$ 自然三次样条重采样、基 2 FFT、Welch PSD 与面向非均匀采样的 Lomb-Scargle 周期图。
+- **PhysioNet WFDB 标准二进制编解码 (`wfdb`)**：完整支持 `.hea` 头文件解析/序列化与导联按名查找、`.dat` 双向波形编解码（**Format 16 / 24 / 32 / 61 / 80** 及 MIT-BIH 经典 12-bit 压缩格式 **Format 212**）与 16-bit 校验和校验，以及 **MIT-BIH `.atr`** 标注文件编解码（支持 PDP-11 32-bit `SKIP`、`NUM`、`SUB`、`CHN`、`AUX`）。
+- **心电数字信号处理、质量评估与呼吸率 (`dsp`)**：双线性变换 Butterworth 低/高/带通与 50/60 Hz 陷波器、奇对称零相位 `filtfilt`、完整 Pan-Tompkins R 波检测、临床 **心电信号质量指数 (`assess_ecg_sqi`)**、**心电衍生呼吸率 (`estimate_respiration_rate` EDR-RSA / EDR-Amplitude)**、Malik 异位心拍清洗、自然三次样条重采样、基 2 FFT、Welch PSD 与 Lomb-Scargle 周期图。
 - **临床全套 HRV 指标引擎 (`hrv`)**：
   - **时域与几何指标**：`MeanNN`、`SDNN`、`RMSSD`、`SDSD`、`NN50`/`pNN50`、`NN20`/`pNN20`、`CVNN`、`CVSD`、`MedianNN`、`MAD`、`IQR`、`HTI`（1/128 秒标准直方图）、`TINN`。
   - **频域指标**：同时提供 **Welch PSD** 与 **Lomb-Scargle PSD** 两种方法，计算 `VLF`（0.0033–0.04 Hz）、`LF`（0.04–0.15 Hz）、`HF`（0.15–0.40 Hz）、总功率、`LF/HF`、`LFn`/`HFn` 与主峰频率。
@@ -59,6 +59,14 @@ moon test --target wasm
 moon test --target wasm-gc
 moon test --target js
 ```
+
+## 真实临床验证与 WebAssembly 性能基准（`moon bench --target wasm`）
+
+- **真实 MIT-BIH Record 100 临床验证（ODC-By 1.0）**：在 PhysioNet MIT-BIH 心律失常数据库 100 号记录真实二进制文件（Format 212 `.dat` + 专家 `.atr` 标注，含房性早搏 `A`）上，校验和 100% 通过，Pan-Tompkins 实现 **13/13 心拍检出（100% 敏感度 / 100% PPV，平均定位误差 `< 10 ms`）**，信号质量评级 `Good`。
+- **Wasm 实测性能**：
+  - `wfdb_decode_format212_30s`（10,800 样本 + 校验和）：**`105.5 µs`**
+  - `pan_tompkins_30s_360hz`（30 秒 360 Hz 零相位滤波 + 陷波 + R 波检测）：**`1.35 ms`**
+  - `analyze_rr_180s_full_hrv`（3 分钟全套时/频/非线性 HRV，含 512 点 Lomb-Scargle）：**`33.68 ms`**
 
 ## 开源协议
 

@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to `ssyy6619/moon_cardio` are documented in this file.
+
+## [Unreleased]
+
+### Added
+- **`wfdb`**: Added full-duplex binary signal codecs for **WFDB Format 24** (24-bit signed LE) and **WFDB Format 32** (32-bit signed LE), plus `encode_format61` and `encode_format80`, making all six supported WFDB formats (`16`, `24`, `32`, `61`, `80`, `212`) bidirectional.
+- **`wfdb`**: Added case-insensitive lead lookup (`RecordHeader::find_channel`, `SignalData::channel_by_name`) and `RecordHeader::duration_sec`.
+- **`dsp`**: Added clinical **ECG Signal Quality Index (`assess_ecg_sqi`)** implementing kurtosis (`kSQI`), QRS spectral ratio (`pSQI`), baseline drift ratio (`basSQI`), and contiguous flatline-run detection with `Good`/`Acceptable`/`Poor` grading.
+- **`dsp`**: Added **ECG-Derived Respiration (`estimate_respiration_rate`)** supporting both Respiratory Sinus Arrhythmia (`EDR-RSA`) and R-peak amplitude modulation (`EDR-Amplitude`) via uneven-sampling Lomb-Scargle spectral estimation.
+- **`moon_cardio`**: Added `analyze_wfdb_lead` for direct lead-name analysis (e.g., `"MLII"`, `"V5"`).
+- **Benchmarks**: Added `moon bench` suite (`cardio_bench_test.mbt`) covering Format 212 decode, zero-phase ECG cleaning + Pan-Tompkins QRS detection, and full 180-second HRV pipeline throughput.
+- **Validation**: Added real PhysioNet MIT-BIH Arrhythmia Database Record 100 clinical ECG & cardiologist annotation regression tests.
+
+## [0.1.0] - 2026-12-12
+
+### Added
+- Initial release of `ssyy6619/moon_cardio` across 6 modular pure-MoonBit packages (`wfdb`, `dsp`, `hrv`, `viz`, `synth`, and root facade + `cmd/main` CLI).
+- PhysioNet WFDB `.hea` header parser/serializer, `.dat` Format 16/61/80/212 codecs with 16-bit checksum verification, and `.atr` MIT-BIH annotation binary codec.
+- Zero-phase Butterworth & 50/60 Hz Notch IIR filters (`filtfilt`), Pan-Tompkins R-peak detector, Malik ectopic beat cleaning, natural cubic spline resampling, Radix-2 FFT, Welch PSD, and Lomb-Scargle periodogram.
+- Full clinical HRV metrics: Time-Domain, Geometric (`HTI`/`TINN`), Frequency-Domain (Welch & Lomb-Scargle), and Nonlinear (`Poincaré SD1/SD2/CSI/CVI`, `SampEn`, `ApEn`, `DFA α1/α2`).
+- Zero-dependency clinical SVG visualizers (`ecg_strip.svg`, `poincare.svg`, `psd.svg`) and Python/SciPy golden cross-validation test suite passing across `wasm`, `wasm-gc`, `js`, and `native`.

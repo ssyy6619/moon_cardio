@@ -6,3 +6,7 @@ import {
   "ssyy6619/moon_cardio/viz",
   "ssyy6619/moon_cardio/synth",
 }
+
+import {
+  "moonbitlang/core/bench",
+} for "test"

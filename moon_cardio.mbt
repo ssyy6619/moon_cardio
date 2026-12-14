@@ -116,6 +116,30 @@ pub fn analyze_wfdb(
 }
 
 ///|
+/// Parse a PhysioNet WFDB record and analyze a channel selected by lead name
+/// (case-insensitive, e.g., `"MLII"` or `"V5"`).
+pub fn analyze_wfdb_lead(
+  hea_text : String,
+  dat_bytes : Bytes,
+  lead_name : String,
+  verify_checksum~ : Bool = true,
+  powerline_hz~ : Double? = None,
+) -> CardioReport raise CardioError {
+  let header = @wfdb.parse_header(hea_text) catch { e => raise Wfdb(e) }
+  match header.find_channel(lead_name) {
+    Some(ch) =>
+      analyze_wfdb(
+        hea_text,
+        dat_bytes,
+        channel=ch,
+        verify_checksum~,
+        powerline_hz~,
+      )
+    None => raise InvalidChannel(-1)
+  }
+}
+
+///|
 fn round2(v : Double) -> String {
   let scaled = @math.round(v * 100.0).to_int()
   let neg = scaled < 0

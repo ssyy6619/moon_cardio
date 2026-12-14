@@ -15,6 +15,8 @@ pub fn analyze_rr(Array[Double], record_name? : String, clean_artifacts? : Bool)
 
 pub fn analyze_wfdb(String, Bytes, channel? : Int32, verify_checksum? : Bool, powerline_hz? : Double?) -> CardioReport raise CardioError
 
+pub fn analyze_wfdb_lead(String, Bytes, String, verify_checksum? : Bool, powerline_hz? : Double?) -> CardioReport raise CardioError
+
 pub fn render_report_svgs(Array[Double], CardioReport, strip_duration_sec? : Double) -> (String, String, String)
 
 pub fn run_synthetic_demo() -> (CardioReport, String, String, String) raise CardioError

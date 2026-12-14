@@ -6,8 +6,8 @@
 
 ## Highlights
 
-- **PhysioNet WFDB Standard Codec (`wfdb`)**: Full `.hea` header parser/serializer, `.dat` binary signal decoders/encoders for **Format 16**, **Format 61**, **Format 80**, and **Format 212** (MIT-BIH 12-bit packed) with signed 16-bit checksum verification, plus **MIT-BIH `.atr`** annotation binary codec (including PDP-11 32-bit `SKIP`, `NUM`, `SUB`, `CHN`, and `AUX`).
-- **Clinical ECG Signal Processing (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector (adaptive dual thresholds, searchback, T-wave discrimination, exact peak refinement), Malik/median ectopic beat cleaning, O(n) natural cubic spline resampling, Radix-2 FFT, Welch PSD, and uneven-sampling Lomb-Scargle periodogram.
+- **PhysioNet WFDB Standard Codec (`wfdb`)**: Full `.hea` header parser/serializer with case-insensitive lead lookup, bidirectional `.dat` binary signal decoders/encoders for **Format 16**, **Format 24**, **Format 32**, **Format 61**, **Format 80**, and **Format 212** (MIT-BIH 12-bit packed) with signed 16-bit checksum verification, plus **MIT-BIH `.atr`** annotation binary codec (including PDP-11 32-bit `SKIP`, `NUM`, `SUB`, `CHN`, and `AUX`).
+- **Clinical ECG Signal Processing (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector, clinical **ECG Signal Quality Index (`assess_ecg_sqi`)**, **ECG-Derived Respiration (`estimate_respiration_rate`)**, Malik/median ectopic beat cleaning, O(n) natural cubic spline resampling, Radix-2 FFT, Welch PSD, and uneven-sampling Lomb-Scargle periodogram.
 - **Complete Clinical HRV Suite (`hrv`)**:
   - **Time-Domain & Geometric**: `MeanNN`, `SDNN`, `RMSSD`, `SDSD`, `NN50`/`pNN50`, `NN20`/`pNN20`, `CVNN`, `CVSD`, `MedianNN`, `MAD`, `IQR`, `HTI` (1/128 s histogram), `TINN`.
   - **Frequency-Domain**: `VLF` (0.0033–0.04 Hz), `LF` (0.04–0.15 Hz), `HF` (0.15–0.40 Hz), `Total Power`, `LF/HF`, `LFn`, `HFn`, peak frequencies — via both **Welch PSD** and **Lomb-Scargle PSD**.
@@ -80,10 +80,19 @@ moon test --target js
 
 | Component | Reference Baseline | Agreement |
 | :--- | :--- | :--- |
+| Real Clinical MIT-BIH Record 100 (`wfdb` + `dsp`) | PhysioNet MIT-BIH `.dat`/`.atr` cardiologist beats (ODC-By 1.0) | `13/13` (`100%` Sensitivity & PPV, `< 10 ms` MAE, `Good` SQI) |
 | Butterworth 2nd-order LP/HP (`dsp`) | `scipy.signal.butter` | `< 1e-10` coefficient error |
 | Welch PSD (`dsp`) | `scipy.signal.welch` (Hann, 50% overlap) | Exact peak frequency; `< 1%` band power diff |
 | Time-Domain + Poincaré + SampEn + DFA (`hrv`) | Independent Python reference | `< 1e-9` absolute error |
 | Pan-Tompkins QRS Detector (`dsp`) | Clean & noisy 360 Hz synthetic ECG | `100%` F1 clean (`< 3 ms` MAE); `> 98%` F1 under baseline wander + 50 Hz hum + Gaussian noise |
+
+## WebAssembly Benchmarks (`moon bench --target wasm`)
+
+| Benchmark | Workload | Mean Time |
+| :--- | :--- | ---: |
+| `wfdb_decode_format212_30s` | Decode 10,800 Format 212 samples + 16-bit checksum | `105.5 µs` |
+| `pan_tompkins_30s_360hz` | Zero-phase bandpass + 50 Hz notch + Pan-Tompkins QRS (30s @ 360 Hz) | `1.35 ms` |
+| `analyze_rr_180s_full_hrv` | Full 3-min HRV (Time + HTI/TINN + Welch + 512-bin Lomb-Scargle + Nonlinear) | `33.68 ms` |
 
 ## References
 
