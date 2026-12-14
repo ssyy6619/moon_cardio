@@ -101,6 +101,43 @@ pub fn SignalSpec::physical_to_adc(self : SignalSpec, value : Double) -> Int32 {
 }
 
 ///|
+fn ascii_lower(s : String) -> String {
+  let sb = StringBuilder()
+  for ch in s {
+    let code = ch.to_int()
+    if code >= 65 && code <= 90 {
+      sb.write_char((code + 32).unsafe_to_char())
+    } else {
+      sb.write_char(ch)
+    }
+  }
+  sb.to_string()
+}
+
+///|
+/// Look up the 0-based channel index matching a lead description (case-insensitive,
+/// e.g., `"MLII"`, `"V5"`, `"II"`). Returns `None` if no channel matches.
+pub fn RecordHeader::find_channel(self : RecordHeader, name : String) -> Int32? {
+  let target = ascii_lower(name[:].trim().to_owned())
+  for i = 0; i < self.signals.length(); i = i + 1 {
+    if ascii_lower(self.signals[i].description[:].trim().to_owned()) == target {
+      return Some(i)
+    }
+  }
+  None
+}
+
+///|
+/// Total recording duration in seconds derived from `num_samples / sampling_freq`.
+pub fn RecordHeader::duration_sec(self : RecordHeader) -> Double {
+  if self.sampling_freq > 0.0 {
+    self.num_samples.to_double() / self.sampling_freq
+  } else {
+    0.0
+  }
+}
+
+///|
 fn split_ws(line : StringView) -> Array[String] {
   let tokens : Array[String] = []
   let buf = StringBuilder()

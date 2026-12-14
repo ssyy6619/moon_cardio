@@ -96,3 +96,66 @@ test "format 212 out-of-range sample rejected" {
   let r = Ok(@wfdb.encode_format212([[2048]])) catch { e => Err(e) }
   assert_true(r is Err(@wfdb.InvalidSignalData(_)))
 }
+
+///|
+test "format 24 and format 32 high-resolution signed codecs round-trip with extremes" {
+  let ch24_a = [-8388608, -100000, -1, 0, 123456, 8388607]
+  let ch24_b = [8388607, 42, -8388608, 1000, -50000, 0]
+  let enc24 = @wfdb.encode_format24([ch24_a, ch24_b])
+  assert_eq(enc24.length(), 6 * 2 * 3)
+  let dec24 = @wfdb.decode_format24(enc24, 2, num_samples=6)
+  assert_eq(dec24[0], ch24_a)
+  assert_eq(dec24[1], ch24_b)
+
+  let bad24 = Ok(@wfdb.encode_format24([[8388608]])) catch { e => Err(e) }
+  assert_true(bad24 is Err(@wfdb.InvalidSignalData(_)))
+
+  let ch32 = [-2147483648, -100000000, -1, 0, 99999999, 2147483647]
+  let enc32 = @wfdb.encode_format32([ch32])
+  assert_eq(enc32.length(), 24)
+  let dec32 = @wfdb.decode_format32(enc32, 1, num_samples=6)
+  assert_eq(dec32[0], ch32)
+}
+
+///|
+test "encode_record supports formats 24, 32, 61, 80 and case-insensitive channel lookup" {
+  let phys_mlii = [0.0, 0.25, 1.10, -0.35, 0.15]
+  let phys_v5 = [-0.10, 0.05, 0.85, -0.20, 0.0]
+
+  for fmt in [24, 32, 61] {
+    let (hdr, dat) = @wfdb.encode_record(
+      "multi_\{fmt}",
+      500.0,
+      [phys_mlii, phys_v5],
+      format=fmt,
+      gain=1000.0,
+      descriptions=["MLII", "V5"],
+    )
+    let reparsed = @wfdb.parse_header(hdr.to_hea_string())
+    assert_eq(reparsed.find_channel("mlii"), Some(0))
+    assert_eq(reparsed.find_channel("V5"), Some(1))
+    assert_eq(reparsed.find_channel("aVR"), None)
+    assert_true((reparsed.duration_sec() - 0.01).abs() < 1.0e-12)
+
+    let sig = @wfdb.decode_signals(reparsed, dat, verify_checksum=true)
+    match sig.channel_by_name("mlii") {
+      Some(vals) =>
+        for i = 0; i < phys_mlii.length(); i = i + 1 {
+          assert_true((vals[i] - phys_mlii[i]).abs() < 0.002)
+        }
+      None => assert_true(false)
+    }
+  }
+
+  let (hdr80, dat80) = @wfdb.encode_record(
+    "fmt80",
+    250.0,
+    [[0.0, 0.5, -0.5]],
+    format=80,
+    gain=100.0,
+    baseline=0,
+    descriptions=["II"],
+  )
+  let sig80 = @wfdb.decode_signals(hdr80, dat80, verify_checksum=true)
+  assert_true((sig80.physical[0][1] - 0.5).abs() < 0.02)
+}

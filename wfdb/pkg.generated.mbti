@@ -18,6 +18,10 @@ pub fn decode_format16(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32)
 
 pub fn decode_format212(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
 
+pub fn decode_format24(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
+
+pub fn decode_format32(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
+
 pub fn decode_format61(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
 
 pub fn decode_format80(Bytes, Int32, num_samples? : Int32, byte_offset? : Int32) -> Array[Array[Int32]] raise WfdbError
@@ -29,6 +33,14 @@ pub fn encode_annotations(Array[Annotation]) -> Bytes raise WfdbError
 pub fn encode_format16(Array[Array[Int32]]) -> Bytes raise WfdbError
 
 pub fn encode_format212(Array[Array[Int32]]) -> Bytes raise WfdbError
+
+pub fn encode_format24(Array[Array[Int32]]) -> Bytes raise WfdbError
+
+pub fn encode_format32(Array[Array[Int32]]) -> Bytes raise WfdbError
+
+pub fn encode_format61(Array[Array[Int32]]) -> Bytes raise WfdbError
+
+pub fn encode_format80(Array[Array[Int32]]) -> Bytes raise WfdbError
 
 pub fn encode_record(String, Double, Array[Array[Double]], format? : Int32, gain? : Double, baseline? : Int32, descriptions? : Array[String], comments? : Array[String]) -> (RecordHeader, Bytes) raise WfdbError
 
@@ -79,6 +91,8 @@ pub(all) struct RecordHeader {
   signals : Array[SignalSpec]
   comments : Array[String]
 }
+pub fn RecordHeader::duration_sec(Self) -> Double
+pub fn RecordHeader::find_channel(Self, String) -> Int32?
 pub fn RecordHeader::to_hea_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
@@ -87,6 +101,7 @@ pub(all) struct SignalData {
   digital : Array[Array[Int32]]
   physical : Array[Array[Double]]
 }
+pub fn SignalData::channel_by_name(Self, String) -> Array[Double]?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SignalSpec {

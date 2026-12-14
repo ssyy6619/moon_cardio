@@ -309,6 +309,225 @@ pub fn encode_format212(
 }
 
 ///|
+/// Sign-extend a 24-bit unsigned integer into signed 32-bit range `[-8388608, 8388607]`.
+fn sign_extend_24(u : Int32) -> Int32 {
+  if u >= 8388608 {
+    u - 16777216
+  } else {
+    u
+  }
+}
+
+///|
+/// Encode multi-channel digital samples into WFDB Format 61 (16-bit signed big-endian).
+pub fn encode_format61(channels : Array[Array[Int32]]) -> Bytes raise WfdbError {
+  if channels.is_empty() {
+    raise InvalidSignalData("cannot encode zero channels")
+  }
+  let frames = channels[0].length()
+  for c = 1; c < channels.length(); c = c + 1 {
+    if channels[c].length() != frames {
+      raise InvalidSignalData("all channels must have equal sample counts")
+    }
+  }
+  let out : Array[Byte] = Array(capacity=frames * channels.length() * 2)
+  for f = 0; f < frames; f = f + 1 {
+    for c = 0; c < channels.length(); c = c + 1 {
+      let v = channels[c][f] & 0xFFFF
+      out.push(((v >> 8) & 0xFF).to_byte())
+      out.push((v & 0xFF).to_byte())
+    }
+  }
+  Bytes::from_array(out)
+}
+
+///|
+/// Encode multi-channel digital samples into WFDB Format 80 (8-bit offset binary, bias 128).
+pub fn encode_format80(channels : Array[Array[Int32]]) -> Bytes raise WfdbError {
+  if channels.is_empty() {
+    raise InvalidSignalData("cannot encode zero channels")
+  }
+  let frames = channels[0].length()
+  for c = 1; c < channels.length(); c = c + 1 {
+    if channels[c].length() != frames {
+      raise InvalidSignalData("all channels must have equal sample counts")
+    }
+  }
+  let out : Array[Byte] = Array(capacity=frames * channels.length())
+  for f = 0; f < frames; f = f + 1 {
+    for c = 0; c < channels.length(); c = c + 1 {
+      let s = channels[c][f]
+      if s < -128 || s > 127 {
+        raise InvalidSignalData(
+          "format 80 sample out of signed 8-bit range [-128, 127]: \{s}",
+        )
+      }
+      out.push((s + 128).to_byte())
+    }
+  }
+  Bytes::from_array(out)
+}
+
+///|
+/// Decode raw interleaved digital samples from WFDB Format 24 (24-bit signed little-endian).
+pub fn decode_format24(
+  bytes : Bytes,
+  num_channels : Int32,
+  num_samples~ : Int32 = 0,
+  byte_offset~ : Int32 = 0,
+) -> Array[Array[Int32]] raise WfdbError {
+  if num_channels <= 0 {
+    raise InvalidSignalData("num_channels must be positive")
+  }
+  if byte_offset < 0 || byte_offset > bytes.length() {
+    raise InvalidSignalData("byte_offset out of range: \{byte_offset}")
+  }
+  let avail_bytes = bytes.length() - byte_offset
+  let max_frames = avail_bytes / (num_channels * 3)
+  let frames = if num_samples > 0 {
+    if num_samples > max_frames {
+      raise InvalidSignalData(
+        "format 24 buffer too short: need \{num_samples} frames, have \{max_frames}",
+      )
+    }
+    num_samples
+  } else {
+    max_frames
+  }
+
+  let channels : Array[Array[Int32]] = Array::makei(num_channels, fn(_) {
+    Array(capacity=frames)
+  })
+  let mut pos = byte_offset
+  for _f = 0; _f < frames; _f = _f + 1 {
+    for c = 0; c < num_channels; c = c + 1 {
+      let b0 = bytes[pos].to_int()
+      let b1 = bytes[pos + 1].to_int()
+      let b2 = bytes[pos + 2].to_int()
+      channels[c].push(sign_extend_24(b0 | (b1 << 8) | (b2 << 16)))
+      pos += 3
+    }
+  }
+  channels
+}
+
+///|
+/// Encode multi-channel digital samples into WFDB Format 24 (24-bit signed little-endian).
+pub fn encode_format24(channels : Array[Array[Int32]]) -> Bytes raise WfdbError {
+  if channels.is_empty() {
+    raise InvalidSignalData("cannot encode zero channels")
+  }
+  let frames = channels[0].length()
+  for c = 1; c < channels.length(); c = c + 1 {
+    if channels[c].length() != frames {
+      raise InvalidSignalData("all channels must have equal sample counts")
+    }
+  }
+  let out : Array[Byte] = Array(capacity=frames * channels.length() * 3)
+  for f = 0; f < frames; f = f + 1 {
+    for c = 0; c < channels.length(); c = c + 1 {
+      let s = channels[c][f]
+      if s < -8388608 || s > 8388607 {
+        raise InvalidSignalData(
+          "format 24 sample out of 24-bit signed range [-8388608, 8388607]: \{s}",
+        )
+      }
+      let v = s & 0xFFFFFF
+      out.push((v & 0xFF).to_byte())
+      out.push(((v >> 8) & 0xFF).to_byte())
+      out.push(((v >> 16) & 0xFF).to_byte())
+    }
+  }
+  Bytes::from_array(out)
+}
+
+///|
+/// Decode raw interleaved digital samples from WFDB Format 32 (32-bit signed little-endian).
+pub fn decode_format32(
+  bytes : Bytes,
+  num_channels : Int32,
+  num_samples~ : Int32 = 0,
+  byte_offset~ : Int32 = 0,
+) -> Array[Array[Int32]] raise WfdbError {
+  if num_channels <= 0 {
+    raise InvalidSignalData("num_channels must be positive")
+  }
+  if byte_offset < 0 || byte_offset > bytes.length() {
+    raise InvalidSignalData("byte_offset out of range: \{byte_offset}")
+  }
+  let avail_bytes = bytes.length() - byte_offset
+  let max_frames = avail_bytes / (num_channels * 4)
+  let frames = if num_samples > 0 {
+    if num_samples > max_frames {
+      raise InvalidSignalData(
+        "format 32 buffer too short: need \{num_samples} frames, have \{max_frames}",
+      )
+    }
+    num_samples
+  } else {
+    max_frames
+  }
+
+  let channels : Array[Array[Int32]] = Array::makei(num_channels, fn(_) {
+    Array(capacity=frames)
+  })
+  let mut pos = byte_offset
+  for _f = 0; _f < frames; _f = _f + 1 {
+    for c = 0; c < num_channels; c = c + 1 {
+      let b0 = bytes[pos].to_int()
+      let b1 = bytes[pos + 1].to_int()
+      let b2 = bytes[pos + 2].to_int()
+      let b3 = bytes[pos + 3].to_int()
+      channels[c].push(b0 | (b1 << 8) | (b2 << 16) | (b3 << 24))
+      pos += 4
+    }
+  }
+  channels
+}
+
+///|
+/// Encode multi-channel digital samples into WFDB Format 32 (32-bit signed little-endian).
+pub fn encode_format32(channels : Array[Array[Int32]]) -> Bytes raise WfdbError {
+  if channels.is_empty() {
+    raise InvalidSignalData("cannot encode zero channels")
+  }
+  let frames = channels[0].length()
+  for c = 1; c < channels.length(); c = c + 1 {
+    if channels[c].length() != frames {
+      raise InvalidSignalData("all channels must have equal sample counts")
+    }
+  }
+  let out : Array[Byte] = Array(capacity=frames * channels.length() * 4)
+  for f = 0; f < frames; f = f + 1 {
+    for c = 0; c < channels.length(); c = c + 1 {
+      let v = channels[c][f]
+      out.push((v & 0xFF).to_byte())
+      out.push(((v >> 8) & 0xFF).to_byte())
+      out.push(((v >> 16) & 0xFF).to_byte())
+      out.push(((v >> 24) & 0xFF).to_byte())
+    }
+  }
+  Bytes::from_array(out)
+}
+
+///|
+/// Retrieve the physical-unit waveform array for a named lead (case-insensitive, e.g. `"MLII"`).
+pub fn SignalData::channel_by_name(
+  self : SignalData,
+  name : String,
+) -> Array[Double]? {
+  match self.header.find_channel(name) {
+    Some(idx) =>
+      if idx >= 0 && idx < self.physical.length() {
+        Some(self.physical[idx])
+      } else {
+        None
+      }
+    None => None
+  }
+}
+
+///|
 /// Decode a WFDB `.dat` signal byte stream using metadata from `header`.
 /// Optionally validates per-channel 16-bit checksums (when header checksum != 0).
 pub fn decode_signals(
@@ -333,6 +552,20 @@ pub fn decode_signals(
   let digital = match fmt {
     16 =>
       decode_format16(
+        dat_bytes,
+        num_channels,
+        num_samples=header.num_samples,
+        byte_offset=offset,
+      )
+    24 =>
+      decode_format24(
+        dat_bytes,
+        num_channels,
+        num_samples=header.num_samples,
+        byte_offset=offset,
+      )
+    32 =>
+      decode_format32(
         dat_bytes,
         num_channels,
         num_samples=header.num_samples,
@@ -401,7 +634,13 @@ pub fn encode_record(
   let n_samples = physical_channels[0].length()
   let n_ch = physical_channels.length()
   let dat_name = "\{record_name}.dat"
-  let adc_res = if format == 212 { 12 } else { 16 }
+  let adc_res = match format {
+    80 => 8
+    212 => 12
+    24 => 24
+    32 => 32
+    _ => 16
+  }
 
   let digital : Array[Array[Int32]] = []
   let specs : Array[SignalSpec] = []
@@ -446,6 +685,10 @@ pub fn encode_record(
 
   let dat_bytes = match format {
     16 => encode_format16(digital)
+    24 => encode_format24(digital)
+    32 => encode_format32(digital)
+    61 => encode_format61(digital)
+    80 => encode_format80(digital)
     212 => encode_format212(digital)
     _ => raise UnsupportedFormat(format)
   }
