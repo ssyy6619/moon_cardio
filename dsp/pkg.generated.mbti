@@ -12,6 +12,8 @@ pub fn assess_ecg_sqi(Array[Double], Double) -> EcgSqi raise DspError
 
 pub fn band_power(PsdResult, Double, Double) -> Double
 
+pub fn burg_ar_psd(Array[Double], Double, order? : Int32, nfft? : Int32) -> PsdResult raise DspError
+
 pub fn butterworth_bandpass(Double, Double, Double) -> Array[Biquad] raise DspError
 
 pub fn butterworth_highpass(Double, Double) -> Biquad raise DspError
@@ -33,6 +35,8 @@ pub fn fft_radix2(Array[Complex]) -> Array[Complex] raise DspError
 pub fn filtfilt_biquad(Biquad, Array[Double]) -> Array[Double]
 
 pub fn filtfilt_sos(Array[Biquad], Array[Double]) -> Array[Double]
+
+pub fn fit_burg_ar(Array[Double], order? : Int32) -> BurgArModel raise DspError
 
 pub fn hamming_window(Int32) -> Array[Double]
 
@@ -72,6 +76,14 @@ pub(all) struct Biquad {
   b2 : Double
   a1 : Double
   a2 : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BurgArModel {
+  order : Int32
+  coeffs : Array[Double]
+  reflection_coeffs : Array[Double]
+  noise_variance : Double
 }
 
 #derive(Eq, @debug.Debug)

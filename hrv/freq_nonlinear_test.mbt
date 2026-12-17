@@ -63,7 +63,7 @@ test "DFA alpha1 distinguishes uncorrelated white noise (~0.5) from Brownian wal
 }
 
 ///|
-test "Welch and Lomb-Scargle frequency-domain HRV agree on LF/HF ratio and peaks" {
+test "Welch, Lomb-Scargle, and Burg AR frequency-domain HRV agree on LF/HF ratio and peaks" {
   let nn = @synth.generate_rr_tachogram(
     300.0,
     mean_hr_bpm=70.0,
@@ -71,21 +71,64 @@ test "Welch and Lomb-Scargle frequency-domain HRV agree on LF/HF ratio and peaks
     lf_freq_hz=0.10,
     hf_amp_ms=40.0,
     hf_freq_hz=0.25,
+    jitter_ms=5.0,
+    seed=2026UL,
   )
   let welch = @hrv.compute_frequency_domain_welch(nn)
   let lomb = @hrv.compute_frequency_domain_lomb(nn)
+  let ar = @hrv.compute_frequency_domain_ar(nn, order=16)
 
-  // Both must find LF peak at ~0.10 Hz and HF peak at ~0.25 Hz
+  // All three methods must locate LF peak at ~0.10 Hz and HF peak at ~0.25 Hz
   assert_true((welch.lf_peak_hz - 0.10).abs() < 0.015)
   assert_true((welch.hf_peak_hz - 0.25).abs() < 0.015)
   assert_true((lomb.lf_peak_hz - 0.10).abs() < 0.015)
   assert_true((lomb.hf_peak_hz - 0.25).abs() < 0.015)
+  assert_true((ar.lf_peak_hz - 0.10).abs() < 0.015)
+  assert_true((ar.hf_peak_hz - 0.25).abs() < 0.015)
 
   // Normalized units must sum to 100
   assert_true((welch.lf_norm + welch.hf_norm - 100.0).abs() < 1.0e-9)
   assert_true((lomb.lf_norm + lomb.hf_norm - 100.0).abs() < 1.0e-9)
+  assert_true((ar.lf_norm + ar.hf_norm - 100.0).abs() < 1.0e-9)
 
   // Since LF amp=20 and HF amp=40 -> power ratio LF/HF should be ~ (20/40)^2 = 0.25
   assert_true(welch.lf_hf_ratio > 0.15 && welch.lf_hf_ratio < 0.40)
   assert_true(lomb.lf_hf_ratio > 0.15 && lomb.lf_hf_ratio < 0.40)
+  assert_true(ar.lf_hf_ratio > 0.15 && ar.lf_hf_ratio < 0.45)
+}
+
+///|
+test "Baevsky Stress Index matches exact formula and separates relaxed vs stressed HRV" {
+  // Hand-verified sequence: 10 intervals in [700, 900] ms -> MxDMn = 0.200 s
+  // 50 ms bins: [700,750), [750,800), [800,850), [850,900], [900,950)
+  // Put 6 beats in [800,850) -> Mo = 825 ms = 0.825 s, AMo = 60%
+  // SI = 60 / (2 * 0.825 * 0.200) = 60 / 0.33 = 181.8181818...
+  let hand = [
+    700.0, 760.0, 805.0, 810.0, 815.0, 820.0, 825.0, 830.0, 870.0, 900.0,
+  ]
+  let sm = @hrv.compute_stress_index(hand)
+  assert_true((sm.mo_sec - 0.825).abs() < 1.0e-9)
+  assert_true((sm.amo_percent - 60.0).abs() < 1.0e-9)
+  assert_true((sm.mxdmn_sec - 0.200).abs() < 1.0e-9)
+  assert_true((sm.stress_index - 60.0 / 0.33).abs() < 1.0e-9)
+  assert_true((sm.stress_index_sqrt - (60.0 / 0.33).sqrt()).abs() < 1.0e-9)
+
+  // Physiological sanity: stressed low-variability HR (95 bpm, tight RR) >> relaxed (62 bpm, wide RSA)
+  let relaxed = @synth.generate_rr_tachogram(
+    180.0,
+    mean_hr_bpm=62.0,
+    lf_amp_ms=35.0,
+    hf_amp_ms=45.0,
+    jitter_ms=10.0,
+  )
+  let stressed = @synth.generate_rr_tachogram(
+    180.0,
+    mean_hr_bpm=95.0,
+    lf_amp_ms=8.0,
+    hf_amp_ms=5.0,
+    jitter_ms=3.0,
+  )
+  let si_rel = @hrv.compute_stress_index(relaxed)
+  let si_str = @hrv.compute_stress_index(stressed)
+  assert_true(si_str.stress_index > si_rel.stress_index * 4.0)
 }

@@ -73,3 +73,61 @@ test "Lomb-Scargle PSD recovers LF and HF frequencies directly from unevenly spa
   assert_true((lf_pow - 450.0).abs() < 120.0)
   assert_true((hf_pow - 800.0).abs() < 180.0)
 }
+
+///|
+test "Burg AR(p) model guarantees stable poles, recovers AR(2) coefficients, and conserves Parseval variance" {
+  // 1. Recover true AR(2) process: x[n] = 1.2*x[n-1] - 0.65*x[n-2] + e[n]
+  let mut s2 = 42UL
+  let ar2_seq : Array[Double] = [0.0, 0.0]
+  for _i = 0; _i < 600; _i = _i + 1 {
+    s2 = s2 * 6364136223846793005UL + 1442695040888963407UL
+    let e = ((s2 >> 33).to_double() / 2147483648.0 - 0.5) * 2.0
+    let len = ar2_seq.length()
+    ar2_seq.push(1.2 * ar2_seq[len - 1] - 0.65 * ar2_seq[len - 2] + e)
+  }
+  let steady : Array[Double] = Array::makei(500, fn(i) { ar2_seq[i + 100] })
+  let m2 = @dsp.fit_burg_ar(steady, order=2)
+  assert_true((m2.coeffs[0] - 1.0).abs() < 1.0e-12)
+  assert_true((m2.coeffs[1] - -1.2).abs() < 0.08)
+  assert_true((m2.coeffs[2] - 0.65).abs() < 0.08)
+
+  // 2. Realistic HRV-like dual-band stochastic signal (0.10 Hz LF + 0.25 Hz HF + physiological noise)
+  let fs = 4.0
+  let n = 480
+  let mut state = 135792468UL
+  let sig = Array::makei(n, fn(i) {
+    state = state * 6364136223846793005UL + 1442695040888963407UL
+    let jitter = ((state >> 33).to_double() / 2147483648.0 - 0.5) * 30.0
+    let t = i.to_double() / fs
+    850.0 +
+    30.0 * @math.sin(2.0 * @math.PI * 0.10 * t) +
+    40.0 * @math.sin(2.0 * @math.PI * 0.25 * t) +
+    jitter
+  })
+  let model = @dsp.fit_burg_ar(sig, order=16)
+  assert_eq(model.order, 16)
+  for k in model.reflection_coeffs {
+    assert_true(k.abs() < 1.0)
+  }
+
+  let psd = @dsp.burg_ar_psd(sig, fs, order=16, nfft=4096)
+  let lf_pk = @dsp.peak_frequency(psd, 0.04, 0.15)
+  let hf_pk = @dsp.peak_frequency(psd, 0.15, 0.40)
+  assert_true((lf_pk - 0.10).abs() < 0.01)
+  assert_true((hf_pk - 0.25).abs() < 0.01)
+
+  // Parseval conservation: integral of AR PSD over [0, fs/2] must closely match sample variance
+  let mut mean = 0.0
+  for x in sig {
+    mean += x
+  }
+  mean /= n.to_double()
+  let mut sig_var = 0.0
+  for x in sig {
+    let d = x - mean
+    sig_var += d * d
+  }
+  sig_var /= n.to_double()
+  let total_var = @dsp.band_power(psd, 0.0, 0.5 * fs)
+  assert_true((total_var - sig_var).abs() / sig_var < 0.05)
+}

@@ -109,3 +109,43 @@ pub fn compute_frequency_domain_lomb(
   }
   summarize_psd("Lomb-Scargle", psd)
 }
+
+///|
+/// Compute Frequency-Domain HRV metrics via cubic spline resampling (default 4 Hz)
+/// followed by parametric Burg Autoregressive AR(`order`, default 16) spectral estimation
+/// (smooth high-resolution LF/HF peaks even on short 30–120 s segments).
+pub fn compute_frequency_domain_ar(
+  nn_ms : Array[Double],
+  resample_fs~ : Double = 4.0,
+  order~ : Int32 = 16,
+  nfft~ : Int32 = 4096,
+) -> FrequencyDomainMetrics raise HrvError {
+  if nn_ms.length() < 8 {
+    raise InsufficientData(
+      "compute_frequency_domain_ar requires at least 8 NN intervals, got \{nn_ms.length()}",
+    )
+  }
+  let times = @dsp.rr_timestamps_sec(nn_ms)
+  let uniform = @dsp.resample_cubic_spline(times, nn_ms, target_fs=resample_fs) catch {
+    @dsp.InvalidParameter(msg) =>
+      raise InsufficientData("resampling failed: \{msg}")
+  }
+  let max_order = uniform.values.length() / 3
+  let eff_order = if order <= max_order {
+    order
+  } else if max_order >= 2 {
+    max_order
+  } else {
+    2
+  }
+  let psd = @dsp.burg_ar_psd(
+    uniform.values,
+    resample_fs,
+    order=eff_order,
+    nfft~,
+  ) catch {
+    @dsp.InvalidParameter(msg) =>
+      raise InsufficientData("Burg AR PSD failed: \{msg}")
+  }
+  summarize_psd("Burg-AR(\{eff_order})", psd)
+}

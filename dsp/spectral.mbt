@@ -354,6 +354,148 @@ pub fn band_power(
 }
 
 ///|
+/// Fitted Autoregressive AR(p) model estimated via Burg's maximum-entropy method.
+/// `coeffs[0] == 1.0`, and `coeffs[1..p]` are the AR polynomial coefficients `a_1 .. a_p`.
+#derive(Eq, Debug)
+pub(all) struct BurgArModel {
+  order : Int32
+  coeffs : Array[Double]
+  reflection_coeffs : Array[Double]
+  noise_variance : Double
+}
+
+///|
+/// Fit an AR(`order`) model to a uniformly sampled signal using Burg's method
+/// (guaranteed minimum-phase / stable poles with `|k_m| < 1`).
+pub fn fit_burg_ar(
+  signal : Array[Double],
+  order~ : Int32 = 16,
+) -> BurgArModel raise DspError {
+  let n = signal.length()
+  if n < 4 {
+    raise InvalidParameter("fit_burg_ar requires at least 4 samples, got \{n}")
+  }
+  if order < 1 || order >= n {
+    raise InvalidParameter(
+      "AR order \{order} must satisfy 1 <= order < signal length (\{n})",
+    )
+  }
+
+  let mut mean = 0.0
+  for x in signal {
+    mean += x
+  }
+  mean /= n.to_double()
+
+  let ef : Array[Double] = Array(capacity=n)
+  let eb : Array[Double] = Array(capacity=n)
+  let mut var_err = 0.0
+  for x in signal {
+    let y = x - mean
+    ef.push(y)
+    eb.push(y)
+    var_err += y * y
+  }
+  var_err /= n.to_double()
+
+  let mut a : Array[Double] = Array::make(order + 1, 0.0)
+  a[0] = 1.0
+  let refl : Array[Double] = Array(capacity=order)
+
+  for m = 1; m <= order; m = m + 1 {
+    let mut num = 0.0
+    let mut den = 0.0
+    for i = m; i < n; i = i + 1 {
+      let f = ef[i]
+      let b = eb[i - 1]
+      num += f * b
+      den += f * f + b * b
+    }
+    let mut k = if den > 1.0e-15 { -2.0 * num / den } else { 0.0 }
+    if k > 0.999999 {
+      k = 0.999999
+    } else if k < -0.999999 {
+      k = -0.999999
+    }
+    refl.push(k)
+
+    let next_a = a.copy()
+    next_a[m] = k
+    for j = 1; j < m; j = j + 1 {
+      next_a[j] = a[j] + k * a[m - j]
+    }
+    a = next_a
+
+    var_err *= 1.0 - k * k
+    if var_err < 0.0 {
+      var_err = 0.0
+    }
+
+    // Update forward & backward prediction errors in reverse order
+    for i = n - 1; i >= m; i = i - 1 {
+      let f_prev = ef[i]
+      let b_prev = eb[i - 1]
+      ef[i] = f_prev + k * b_prev
+      eb[i] = b_prev + k * f_prev
+    }
+  }
+
+  { order, coeffs: a, reflection_coeffs: refl, noise_variance: var_err, }
+}
+
+///|
+/// Compute one-sided parametric Power Spectral Density via Burg's AR(p) model
+/// (Kubios / ESC-NASPE Task Force standard, typically `order = 16` at 4 Hz).
+/// Evaluates `H(f)` via zero-padded Radix-2 FFT for fast sub-millihertz resolution,
+/// scaled to physical density units (`unit^2 / Hz`) so integrating over `[0, fs/2]`
+/// recovers signal variance.
+pub fn burg_ar_psd(
+  signal : Array[Double],
+  fs : Double,
+  order~ : Int32 = 16,
+  nfft~ : Int32 = 4096,
+) -> PsdResult raise DspError {
+  if fs <= 0.0 {
+    raise InvalidParameter("sampling frequency must be positive: \{fs}")
+  }
+  let eff_order = if order < signal.length() - 1 {
+    order
+  } else {
+    signal.length() - 2
+  }
+  let model = fit_burg_ar(signal, order=eff_order)
+  let fft_len = next_power_of_two(
+    if nfft > eff_order + 2 {
+      nfft
+    } else {
+      eff_order + 2
+    },
+  )
+  let buf : Array[Complex] = Array::make(fft_len, Complex::new(0.0, 0.0))
+  for k = 0; k <= model.order; k = k + 1 {
+    buf[k] = Complex::new(model.coeffs[k], 0.0)
+  }
+  let h_spec = fft_radix2(buf)
+
+  let n_bins = fft_len / 2 + 1
+  let df = fs / fft_len.to_double()
+  let freqs : Array[Double] = Array(capacity=n_bins)
+  let psd : Array[Double] = Array(capacity=n_bins)
+  for idx = 0; idx < n_bins; idx = idx + 1 {
+    let denom = h_spec[idx].norm_sq()
+    let scale = if idx == 0 || idx == n_bins - 1 {
+      model.noise_variance / fs
+    } else {
+      2.0 * model.noise_variance / fs
+    }
+    let p = if denom > 1.0e-18 { scale / denom } else { 0.0 }
+    freqs.push(idx.to_double() * df)
+    psd.push(p)
+  }
+  { freqs_hz: freqs, psd, }
+}
+
+///|
 /// Find the frequency (Hz) of the maximum PSD peak within `[f_low, f_high]`.
 pub fn peak_frequency(
   result : PsdResult,
