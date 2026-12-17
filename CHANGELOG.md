@@ -2,9 +2,11 @@
 
 All notable changes to `ssyy6619/moon_cardio` are documented in this file.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-17
 
 ### Added
+- **`web` & GitHub Pages Workbench**: Added `ssyy6619/moon_cardio/web` (`foreign_library` JS/ESM exports) and zero-backend interactive browser clinical workbench (`docs/index.html`) supporting real MIT-BIH 100/101/119 presets, configurable synthetic ECG lab, local drag-and-drop WFDB `.hea`/`.dat` offline decoding, and RR CSV paste.
+- **`dsp` & `moon_cardio`**: Added `parse_rr_csv` and `analyze_rr_csv` supporting wearable CSV/text exports (mixed delimiters, `#` comments, headers, automatic seconds-to-milliseconds conversion).
 - **`wfdb`**: Added full-duplex binary signal codecs for **WFDB Format 24** (24-bit signed LE) and **WFDB Format 32** (32-bit signed LE), plus `encode_format61` and `encode_format80`, making all six supported WFDB formats (`16`, `24`, `32`, `61`, `80`, `212`) bidirectional.
 - **`wfdb`**: Added case-insensitive lead lookup (`RecordHeader::find_channel`, `SignalData::channel_by_name`) and `RecordHeader::duration_sec`.
 - **`dsp`**: Added clinical **ECG Signal Quality Index (`assess_ecg_sqi`)** implementing kurtosis (`kSQI`), QRS spectral ratio (`pSQI`), baseline drift ratio (`basSQI`), and contiguous flatline-run detection with `Good`/`Acceptable`/`Poor` grading.
@@ -17,9 +19,7 @@ All notable changes to `ssyy6619/moon_cardio` are documented in this file.
 - **Benchmarks**: Added `moon bench` suite (`cardio_bench_test.mbt`) covering Format 212 decode (`83.9 µs`), P-Q-R-S-T delineation (`74.5 µs`), zero-phase ECG cleaning + Pan-Tompkins QRS detection (`1.04 ms`), and full 180-second HRV pipeline throughput (`27.99 ms`).
 - **Validation**: Expanded real PhysioNet MIT-BIH Arrhythmia Database regression tests to **Records 100, 101, and 119** (34/34 cardiologist-annotated beats including APC `A` and wide PVCs `V`, 100% Sensitivity & PPV).
 
-## [0.1.0] - 2026-12-12
-
-### Added
+### Initial Core Foundation (2026-12-12)
 - Initial release of `ssyy6619/moon_cardio` across 6 modular pure-MoonBit packages (`wfdb`, `dsp`, `hrv`, `viz`, `synth`, and root facade + `cmd/main` CLI).
 - PhysioNet WFDB `.hea` header parser/serializer, `.dat` Format 16/61/80/212 codecs with 16-bit checksum verification, and `.atr` MIT-BIH annotation binary codec.
 - Zero-phase Butterworth & 50/60 Hz Notch IIR filters (`filtfilt`), Pan-Tompkins R-peak detector, Malik ectopic beat cleaning, natural cubic spline resampling, Radix-2 FFT, Welch PSD, and Lomb-Scargle periodogram.

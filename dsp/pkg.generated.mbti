@@ -54,6 +54,8 @@ pub fn next_power_of_two(Int32) -> Int32
 
 pub fn notch_filter(Double, Double, q? : Double) -> Biquad raise DspError
 
+pub fn parse_rr_csv(String, auto_convert_sec? : Bool) -> Array[Double]
+
 pub fn peak_frequency(PsdResult, Double, Double) -> Double
 
 pub fn r_peaks_to_rr_ms(Array[Int32], Double) -> Array[Double] raise DspError

@@ -13,6 +13,8 @@ pub fn analyze_ecg(Array[Double], Double, record_name? : String, powerline_hz? :
 
 pub fn analyze_rr(Array[Double], record_name? : String, clean_artifacts? : Bool) -> CardioReport raise CardioError
 
+pub fn analyze_rr_csv(String, record_name? : String, clean_artifacts? : Bool) -> CardioReport raise CardioError
+
 pub fn analyze_wfdb(String, Bytes, channel? : Int32, verify_checksum? : Bool, powerline_hz? : Double?) -> CardioReport raise CardioError
 
 pub fn analyze_wfdb_lead(String, Bytes, String, verify_checksum? : Bool, powerline_hz? : Double?) -> CardioReport raise CardioError
