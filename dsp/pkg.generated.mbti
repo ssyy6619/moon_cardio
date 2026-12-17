@@ -24,6 +24,8 @@ pub fn clean_ecg(Array[Double], Double, lowcut_hz? : Double, highcut_hz? : Doubl
 
 pub fn clean_rr_intervals(Array[Double], min_rr_ms? : Double, max_rr_ms? : Double, max_rel_change? : Double, interpolate? : Bool) -> CleanedRr
 
+pub fn delineate_ecg(Array[Double], Array[Int32], Double) -> MorphologySummary raise DspError
+
 pub fn detect_r_peaks_pan_tompkins(Array[Double], Double) -> Array[Int32] raise DspError
 
 pub fn estimate_respiration_rate(Array[Double], Array[Int32], Double, use_amplitude? : Bool, min_resp_hz? : Double, max_resp_hz? : Double) -> EdrEstimate raise DspError
@@ -69,6 +71,23 @@ pub suberror DspError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BeatFiducials {
+  p_onset : Int32
+  p_peak : Int32
+  q_onset : Int32
+  q_peak : Int32
+  r_peak : Int32
+  s_peak : Int32
+  s_offset : Int32
+  t_peak : Int32
+  t_offset : Int32
+  pr_ms : Double
+  qrs_ms : Double
+  qt_ms : Double
+  r_amplitude_mv : Double
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Biquad {
   b0 : Double
@@ -128,6 +147,21 @@ pub(all) struct EdrEstimate {
   resp_freq_hz : Double
   spectral_purity : Double
   method_name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MorphologySummary {
+  beat_count : Int32
+  median_pr_ms : Double
+  median_qrs_ms : Double
+  median_qt_ms : Double
+  qtc_bazett_ms : Double
+  qtc_fridericia_ms : Double
+  median_r_amplitude_mv : Double
+  template_pre_ms : Double
+  template_post_ms : Double
+  average_beat : Array[Double]
+  beats : Array[BeatFiducials]
 }
 
 #derive(Eq, @debug.Debug)
