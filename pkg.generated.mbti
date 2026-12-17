@@ -17,6 +17,8 @@ pub fn analyze_wfdb(String, Bytes, channel? : Int32, verify_checksum? : Bool, po
 
 pub fn analyze_wfdb_lead(String, Bytes, String, verify_checksum? : Bool, powerline_hz? : Double?) -> CardioReport raise CardioError
 
+pub fn render_extended_svgs(CardioReport) -> (String, String)
+
 pub fn render_report_svgs(Array[Double], CardioReport, strip_duration_sec? : Double) -> (String, String, String)
 
 pub fn run_synthetic_demo() -> (CardioReport, String, String, String) raise CardioError
@@ -40,9 +42,14 @@ pub(all) struct CardioReport {
   raw_rr_ms : Array[Double]
   cleaned_rr : @dsp.CleanedRr
   time_domain : @hrv.TimeDomainMetrics
+  stress : @hrv.StressMetrics
   freq_welch : @hrv.FrequencyDomainMetrics
   freq_lomb : @hrv.FrequencyDomainMetrics
+  freq_ar : @hrv.FrequencyDomainMetrics
   nonlinear : @hrv.NonlinearMetrics
+  sqi : @dsp.EcgSqi?
+  edr : @dsp.EdrEstimate?
+  morphology : @dsp.MorphologySummary?
 }
 pub fn CardioReport::to_json_string(Self) -> String
 pub fn CardioReport::to_markdown(Self) -> String

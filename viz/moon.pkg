@@ -1,9 +1,9 @@
 import {
   "moonbitlang/core/math",
+  "ssyy6619/moon_cardio/dsp",
   "ssyy6619/moon_cardio/hrv",
 }
 
 import {
-  "ssyy6619/moon_cardio/dsp",
   "ssyy6619/moon_cardio/synth",
 } for "test"

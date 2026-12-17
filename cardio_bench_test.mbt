@@ -47,12 +47,24 @@ test "bench: ECG clean + Pan-Tompkins QRS detection (30s @ 360Hz)" (
 }
 
 ///|
-test "bench: full HRV analysis pipeline (180s tachogram: Time + Welch + Lomb + Nonlinear)" (
+test "bench: full HRV analysis pipeline (180s tachogram: Time + Stress + Welch + Lomb + Burg AR + Nonlinear)" (
   b : @bench.T,
 ) {
   let rr = @synth.generate_rr_tachogram(180.0, mean_hr_bpm=70.0)
   b.bench(name="analyze_rr_180s_full_hrv", fn() {
     let rep = try! @moon_cardio.analyze_rr(rr, record_name="bench_hrv")
     b.keep(rep.time_domain.sdnn_ms + rep.nonlinear.sample_entropy)
+  })
+}
+
+///|
+test "bench: P-Q-R-S-T morphological delineation (30s @ 360Hz)" (b : @bench.T) {
+  let ecg = @synth.generate_ecg(
+    @synth.EcgSimConfig::default(duration_sec=30.0, sampling_freq=360.0),
+  )
+  let peaks = @dsp.detect_r_peaks_pan_tompkins(ecg.samples, ecg.sampling_freq)
+  b.bench(name="delineate_ecg_30s_360hz", fn() {
+    let morph = try! @dsp.delineate_ecg(ecg.samples, peaks, ecg.sampling_freq)
+    b.keep(morph.qtc_bazett_ms)
   })
 }

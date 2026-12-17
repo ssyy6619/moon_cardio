@@ -19,9 +19,14 @@ pub(all) struct CardioReport {
   raw_rr_ms : Array[Double]
   cleaned_rr : @dsp.CleanedRr
   time_domain : @hrv.TimeDomainMetrics
+  stress : @hrv.StressMetrics
   freq_welch : @hrv.FrequencyDomainMetrics
   freq_lomb : @hrv.FrequencyDomainMetrics
+  freq_ar : @hrv.FrequencyDomainMetrics
   nonlinear : @hrv.NonlinearMetrics
+  sqi : @dsp.EcgSqi?
+  edr : @dsp.EdrEstimate?
+  morphology : @dsp.MorphologySummary?
 }
 
 ///|
@@ -37,10 +42,16 @@ pub fn analyze_rr(
     { nn_ms: rr_ms.copy(), rejected_indices: [], artifact_ratio: 0.0, }
   }
   let td = @hrv.compute_time_domain(cleaned.nn_ms) catch { e => raise Hrv(e) }
+  let stress = @hrv.compute_stress_index(cleaned.nn_ms) catch {
+    e => raise Hrv(e)
+  }
   let fw = @hrv.compute_frequency_domain_welch(cleaned.nn_ms) catch {
     e => raise Hrv(e)
   }
   let fl = @hrv.compute_frequency_domain_lomb(cleaned.nn_ms) catch {
+    e => raise Hrv(e)
+  }
+  let far = @hrv.compute_frequency_domain_ar(cleaned.nn_ms) catch {
     e => raise Hrv(e)
   }
   let nl = @hrv.compute_nonlinear(cleaned.nn_ms) catch { e => raise Hrv(e) }
@@ -56,16 +67,21 @@ pub fn analyze_rr(
     raw_rr_ms: rr_ms.copy(),
     cleaned_rr: cleaned,
     time_domain: td,
+    stress,
     freq_welch: fw,
     freq_lomb: fl,
+    freq_ar: far,
     nonlinear: nl,
+    sqi: None,
+    edr: None,
+    morphology: None,
   }
 }
 
 ///|
 /// Run an end-to-end clinical ECG analysis pipeline:
-/// zero-phase Butterworth/Notch cleaning -> Pan-Tompkins R-peak detection ->
-/// RR extraction & artifact rejection -> Time/Frequency (Welch & Lomb-Scargle)/Nonlinear HRV.
+/// zero-phase Butterworth/Notch cleaning -> SQI -> Pan-Tompkins R-peak detection ->
+/// P-Q-R-S-T delineation -> EDR respiration -> RR cleaning -> full HRV suite.
 pub fn analyze_ecg(
   samples : Array[Double],
   sampling_freq : Double,
@@ -75,8 +91,21 @@ pub fn analyze_ecg(
   let cleaned_sig = @dsp.clean_ecg(samples, sampling_freq, powerline_hz~) catch {
     e => raise Dsp(e)
   }
+  let sqi : @dsp.EcgSqi? = Some(@dsp.assess_ecg_sqi(cleaned_sig, sampling_freq)) catch {
+    _ => None
+  }
   let peaks = @dsp.detect_r_peaks_pan_tompkins(cleaned_sig, sampling_freq) catch {
     e => raise Dsp(e)
+  }
+  let edr : @dsp.EdrEstimate? = Some(
+    @dsp.estimate_respiration_rate(cleaned_sig, peaks, sampling_freq),
+  ) catch {
+    _ => None
+  }
+  let morphology : @dsp.MorphologySummary? = Some(
+    @dsp.delineate_ecg(cleaned_sig, peaks, sampling_freq),
+  ) catch {
+    _ => None
   }
   let raw_rr = @dsp.r_peaks_to_rr_ms(peaks, sampling_freq) catch {
     e => raise Dsp(e)
@@ -87,6 +116,9 @@ pub fn analyze_ecg(
     sampling_freq,
     duration_sec: samples.length().to_double() / sampling_freq,
     r_peaks: peaks,
+    sqi,
+    edr,
+    morphology,
   }
 }
 
@@ -170,18 +202,66 @@ fn round3(v : Double) -> String {
 }
 
 ///|
+fn sqi_grade_label(grade : @dsp.SignalQualityGrade) -> String {
+  match grade {
+    @dsp.Good => "Good"
+    @dsp.Acceptable => "Acceptable"
+    @dsp.Poor => "Poor"
+  }
+}
+
+///|
 /// Format a `CardioReport` as a clean clinical Markdown summary table.
 pub fn CardioReport::to_markdown(self : CardioReport) -> String {
   let sb = StringBuilder()
   let td = self.time_domain
+  let st = self.stress
   let fw = self.freq_welch
   let fl = self.freq_lomb
+  let far = self.freq_ar
   let nl = self.nonlinear
-  sb.write_string("# Clinical HRV Report: `\{self.record_name}`\n\n")
+  sb.write_string("# Clinical ECG & HRV Report: `\{self.record_name}`\n\n")
   sb.write_string(
-    "- **Duration**: \{round2(self.duration_sec)} s | **Fs**: \{round2(self.sampling_freq)} Hz | **Beats (NN)**: \{td.count} | **Artifacts Rejected**: \{self.cleaned_rr.rejected_indices.length()} (\{round2(self.cleaned_rr.artifact_ratio * 100.0)}%)\n\n",
+    "- **Duration**: \{round2(self.duration_sec)} s | **Fs**: \{round2(self.sampling_freq)} Hz | **Beats (NN)**: \{td.count} | **Artifacts Rejected**: \{self.cleaned_rr.rejected_indices.length()} (\{round2(self.cleaned_rr.artifact_ratio * 100.0)}%)\n",
   )
-  sb.write_string("## Time-Domain & Geometric Metrics\n\n")
+  match self.sqi {
+    Some(s) =>
+      sb.write_string(
+        "- **Signal Quality (SQI)**: **\{sqi_grade_label(s.grade)}** (kSQI=\{round2(s.kurtosis)}, pSQI=\{round2(s.qrs_power_ratio)}, basSQI=\{round2(s.baseline_power_ratio)})\n",
+      )
+    None => ()
+  }
+  match self.edr {
+    Some(e) =>
+      sb.write_string(
+        "- **Respiration Rate (\{e.method_name})**: **\{round2(e.resp_rate_bpm)} breaths/min** (\{round3(e.resp_freq_hz)} Hz, purity=\{round2(e.spectral_purity)})\n",
+      )
+    None => ()
+  }
+  sb.write_char('\n')
+
+  match self.morphology {
+    Some(m) =>
+      if m.beat_count > 0 {
+        sb.write_string("## ECG Morphology & Clinical Intervals\n\n")
+        sb.write_string(
+          "| Interval / Feature | Median Value | Unit |\n| :--- | ---: | :--- |\n",
+        )
+        sb.write_string("| PR Interval | \{round2(m.median_pr_ms)} | ms |\n")
+        sb.write_string("| QRS Duration | \{round2(m.median_qrs_ms)} | ms |\n")
+        sb.write_string("| QT Interval | \{round2(m.median_qt_ms)} | ms |\n")
+        sb.write_string("| QTc (Bazett) | \{round2(m.qtc_bazett_ms)} | ms |\n")
+        sb.write_string(
+          "| QTc (Fridericia) | \{round2(m.qtc_fridericia_ms)} | ms |\n",
+        )
+        sb.write_string(
+          "| R-Wave Amplitude | \{round2(m.median_r_amplitude_mv)} | mV |\n\n",
+        )
+      }
+    None => ()
+  }
+
+  sb.write_string("## Time-Domain, Geometric & Stress Metrics\n\n")
   sb.write_string("| Metric | Value | Unit |\n| :--- | ---: | :--- |\n")
   sb.write_string("| Mean HR | \{round2(td.mean_hr_bpm)} | bpm |\n")
   sb.write_string(
@@ -194,32 +274,35 @@ pub fn CardioReport::to_markdown(self : CardioReport) -> String {
   sb.write_string("| pNN50 (NN50) | \{round2(td.pnn50)} (\{td.nn50}) | % |\n")
   sb.write_string("| pNN20 (NN20) | \{round2(td.pnn20)} (\{td.nn20}) | % |\n")
   sb.write_string("| HRV Triangular Index (HTI) | \{round2(td.hti)} | - |\n")
-  sb.write_string("| TINN | \{round2(td.tinn_ms)} | ms |\n\n")
+  sb.write_string("| TINN | \{round2(td.tinn_ms)} | ms |\n")
+  sb.write_string(
+    "| Baevsky Stress Index (SI / √SI) | \{round2(st.stress_index)} / \{round2(st.stress_index_sqrt)} | s⁻² |\n\n",
+  )
 
   sb.write_string("## Frequency-Domain Metrics\n\n")
   sb.write_string(
-    "| Band / Index | Welch PSD | Lomb-Scargle PSD | Unit |\n| :--- | ---: | ---: | :--- |\n",
+    "| Band / Index | Welch PSD | Lomb-Scargle | \{far.method_name} | Unit |\n| :--- | ---: | ---: | ---: | :--- |\n",
   )
   sb.write_string(
-    "| VLF (0.0033–0.04 Hz) | \{round2(fw.vlf_ms2)} | \{round2(fl.vlf_ms2)} | ms² |\n",
+    "| VLF (0.0033–0.04 Hz) | \{round2(fw.vlf_ms2)} | \{round2(fl.vlf_ms2)} | \{round2(far.vlf_ms2)} | ms² |\n",
   )
   sb.write_string(
-    "| LF (0.04–0.15 Hz) | \{round2(fw.lf_ms2)} | \{round2(fl.lf_ms2)} | ms² |\n",
+    "| LF (0.04–0.15 Hz) | \{round2(fw.lf_ms2)} | \{round2(fl.lf_ms2)} | \{round2(far.lf_ms2)} | ms² |\n",
   )
   sb.write_string(
-    "| HF (0.15–0.40 Hz) | \{round2(fw.hf_ms2)} | \{round2(fl.hf_ms2)} | ms² |\n",
+    "| HF (0.15–0.40 Hz) | \{round2(fw.hf_ms2)} | \{round2(fl.hf_ms2)} | \{round2(far.hf_ms2)} | ms² |\n",
   )
   sb.write_string(
-    "| Total Power | \{round2(fw.total_power_ms2)} | \{round2(fl.total_power_ms2)} | ms² |\n",
+    "| Total Power | \{round2(fw.total_power_ms2)} | \{round2(fl.total_power_ms2)} | \{round2(far.total_power_ms2)} | ms² |\n",
   )
   sb.write_string(
-    "| LF / HF Ratio | \{round3(fw.lf_hf_ratio)} | \{round3(fl.lf_hf_ratio)} | - |\n",
+    "| LF / HF Ratio | \{round3(fw.lf_hf_ratio)} | \{round3(fl.lf_hf_ratio)} | \{round3(far.lf_hf_ratio)} | - |\n",
   )
   sb.write_string(
-    "| LFn / HFn | \{round2(fw.lf_norm)} / \{round2(fw.hf_norm)} | \{round2(fl.lf_norm)} / \{round2(fl.hf_norm)} | n.u. |\n",
+    "| LFn / HFn | \{round2(fw.lf_norm)} / \{round2(fw.hf_norm)} | \{round2(fl.lf_norm)} / \{round2(fl.hf_norm)} | \{round2(far.lf_norm)} / \{round2(far.hf_norm)} | n.u. |\n",
   )
   sb.write_string(
-    "| LF / HF Peak Freq | \{round3(fw.lf_peak_hz)} / \{round3(fw.hf_peak_hz)} | \{round3(fl.lf_peak_hz)} / \{round3(fl.hf_peak_hz)} | Hz |\n\n",
+    "| LF / HF Peak Freq | \{round3(fw.lf_peak_hz)} / \{round3(fw.hf_peak_hz)} | \{round3(fl.lf_peak_hz)} / \{round3(fl.hf_peak_hz)} | \{round3(far.lf_peak_hz)} / \{round3(far.hf_peak_hz)} | Hz |\n\n",
   )
 
   sb.write_string("## Nonlinear Metrics\n\n")
@@ -245,11 +328,13 @@ pub fn CardioReport::to_markdown(self : CardioReport) -> String {
 }
 
 ///|
-/// Serialize the core HRV metrics of a `CardioReport` into a JSON string.
+/// Serialize the core clinical ECG & HRV metrics of a `CardioReport` into a JSON string.
 pub fn CardioReport::to_json_string(self : CardioReport) -> String {
   let td = self.time_domain
+  let st = self.stress
   let fw = self.freq_welch
   let fl = self.freq_lomb
+  let far = self.freq_ar
   let nl = self.nonlinear
   let sb = StringBuilder()
   sb.write_string("{\n")
@@ -260,6 +345,29 @@ pub fn CardioReport::to_json_string(self : CardioReport) -> String {
   sb.write_string(
     "  \"artifact_ratio\": \{round3(self.cleaned_rr.artifact_ratio)},\n",
   )
+  match self.sqi {
+    Some(s) =>
+      sb.write_string(
+        "  \"sqi\": { \"grade\": \"\{sqi_grade_label(s.grade)}\", \"kurtosis\": \{round2(s.kurtosis)}, \"qrs_power_ratio\": \{round3(s.qrs_power_ratio)}, \"baseline_power_ratio\": \{round3(s.baseline_power_ratio)} },\n",
+      )
+    None => ()
+  }
+  match self.edr {
+    Some(e) =>
+      sb.write_string(
+        "  \"edr\": { \"resp_rate_bpm\": \{round2(e.resp_rate_bpm)}, \"resp_freq_hz\": \{round3(e.resp_freq_hz)}, \"spectral_purity\": \{round3(e.spectral_purity)} },\n",
+      )
+    None => ()
+  }
+  match self.morphology {
+    Some(m) =>
+      if m.beat_count > 0 {
+        sb.write_string(
+          "  \"morphology\": { \"pr_ms\": \{round2(m.median_pr_ms)}, \"qrs_ms\": \{round2(m.median_qrs_ms)}, \"qt_ms\": \{round2(m.median_qt_ms)}, \"qtc_bazett_ms\": \{round2(m.qtc_bazett_ms)}, \"qtc_fridericia_ms\": \{round2(m.qtc_fridericia_ms)} },\n",
+        )
+      }
+    None => ()
+  }
   sb.write_string("  \"time_domain\": {\n")
   sb.write_string("    \"mean_hr_bpm\": \{round2(td.mean_hr_bpm)},\n")
   sb.write_string("    \"mean_nn_ms\": \{round2(td.mean_nn_ms)},\n")
@@ -268,14 +376,19 @@ pub fn CardioReport::to_json_string(self : CardioReport) -> String {
   sb.write_string("    \"sdsd_ms\": \{round2(td.sdsd_ms)},\n")
   sb.write_string("    \"pnn50\": \{round2(td.pnn50)},\n")
   sb.write_string("    \"hti\": \{round2(td.hti)},\n")
-  sb.write_string("    \"tinn_ms\": \{round2(td.tinn_ms)}\n")
+  sb.write_string("    \"tinn_ms\": \{round2(td.tinn_ms)},\n")
+  sb.write_string("    \"baevsky_si\": \{round2(st.stress_index)},\n")
+  sb.write_string("    \"baevsky_si_sqrt\": \{round2(st.stress_index_sqrt)}\n")
   sb.write_string("  },\n")
   sb.write_string("  \"frequency_domain\": {\n")
   sb.write_string(
     "    \"welch\": { \"vlf_ms2\": \{round2(fw.vlf_ms2)}, \"lf_ms2\": \{round2(fw.lf_ms2)}, \"hf_ms2\": \{round2(fw.hf_ms2)}, \"lf_hf_ratio\": \{round3(fw.lf_hf_ratio)} },\n",
   )
   sb.write_string(
-    "    \"lomb_scargle\": { \"vlf_ms2\": \{round2(fl.vlf_ms2)}, \"lf_ms2\": \{round2(fl.lf_ms2)}, \"hf_ms2\": \{round2(fl.hf_ms2)}, \"lf_hf_ratio\": \{round3(fl.lf_hf_ratio)} }\n",
+    "    \"lomb_scargle\": { \"vlf_ms2\": \{round2(fl.vlf_ms2)}, \"lf_ms2\": \{round2(fl.lf_ms2)}, \"hf_ms2\": \{round2(fl.hf_ms2)}, \"lf_hf_ratio\": \{round3(fl.lf_hf_ratio)} },\n",
+  )
+  sb.write_string(
+    "    \"burg_ar\": { \"vlf_ms2\": \{round2(far.vlf_ms2)}, \"lf_ms2\": \{round2(far.lf_ms2)}, \"hf_ms2\": \{round2(far.hf_ms2)}, \"lf_hf_ratio\": \{round3(far.lf_hf_ratio)} }\n",
   )
   sb.write_string("  },\n")
   sb.write_string("  \"nonlinear\": {\n")
@@ -291,7 +404,7 @@ pub fn CardioReport::to_json_string(self : CardioReport) -> String {
 }
 
 ///|
-/// Render all three clinical SVG visualizations (ECG strip, Poincaré plot, and PSD band chart)
+/// Render the three primary clinical SVG visualizations (ECG strip, Poincaré plot, and PSD band chart)
 /// for a given signal and its `CardioReport`.
 pub fn render_report_svgs(
   samples : Array[Double],
@@ -319,8 +432,27 @@ pub fn render_report_svgs(
 }
 
 ///|
-/// Run a self-contained synthetic benchmark demo (3-minute noisy ECG -> WFDB Format 212
-/// round-trip -> Pan-Tompkins -> full HRV report + SVG charts).
+/// Render extended SVG visualizations: RR/NN interval tachogram and beat-averaged P-QRS-T template.
+pub fn render_extended_svgs(report : CardioReport) -> (String, String) {
+  let tachogram_svg = @viz.render_tachogram_svg(
+    report.cleaned_rr.nn_ms,
+    rejected_indices=report.cleaned_rr.rejected_indices,
+    title="NN Tachogram — \{report.record_name}",
+  )
+  let beat_svg = match report.morphology {
+    Some(m) =>
+      @viz.render_beat_template_svg(
+        m,
+        title="Beat-Averaged Morphology — \{report.record_name}",
+      )
+    None => ""
+  }
+  (tachogram_svg, beat_svg)
+}
+
+///|
+/// Run a self-contained synthetic benchmark demo (2-minute noisy ECG -> WFDB Format 212
+/// round-trip -> Pan-Tompkins -> full clinical ECG + HRV report + SVG charts).
 pub fn run_synthetic_demo() -> (CardioReport, String, String, String) raise CardioError {
   let cfg = @synth.EcgSimConfig::default(
     duration_sec=120.0,

@@ -12,17 +12,28 @@ test "end-to-end WFDB Format 212 -> Pan-Tompkins -> HRV -> SVG pipeline" {
   assert_true(report.nonlinear.sd2_ms > 10.0)
 
   let md = report.to_markdown()
-  assert_true(md.contains("# Clinical HRV Report"))
+  assert_true(md.contains("# Clinical ECG & HRV Report"))
   assert_true(md.contains("SDNN"))
   assert_true(md.contains("Lomb-Scargle"))
+  assert_true(md.contains("Burg-AR"))
+  assert_true(md.contains("QTc (Bazett)"))
+  assert_true(md.contains("Baevsky Stress Index"))
 
   let json_str = report.to_json_string()
   assert_true(json_str.contains("\"demo_mitbih_212\""))
   assert_true(json_str.contains("\"sample_entropy\""))
+  assert_true(json_str.contains("\"burg_ar\""))
+  assert_true(json_str.contains("\"qtc_bazett_ms\""))
 
   assert_true(ecg_svg.has_prefix("<svg "))
   assert_true(pc_svg.has_prefix("<svg "))
   assert_true(psd_svg.has_prefix("<svg "))
+  let (tacho_svg, beat_svg) = @moon_cardio.render_extended_svgs(report)
+  assert_true(tacho_svg.has_prefix("<svg "))
+  assert_true(beat_svg.has_prefix("<svg "))
+  assert_true(report.sqi is Some(_))
+  assert_true(report.edr is Some(_))
+  assert_true(report.morphology is Some(_))
 }
 
 ///|

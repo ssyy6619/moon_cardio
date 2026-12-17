@@ -7,12 +7,12 @@
 ## Highlights
 
 - **PhysioNet WFDB Standard Codec (`wfdb`)**: Full `.hea` header parser/serializer with case-insensitive lead lookup, bidirectional `.dat` binary signal decoders/encoders for **Format 16**, **Format 24**, **Format 32**, **Format 61**, **Format 80**, and **Format 212** (MIT-BIH 12-bit packed) with signed 16-bit checksum verification, plus **MIT-BIH `.atr`** annotation binary codec (including PDP-11 32-bit `SKIP`, `NUM`, `SUB`, `CHN`, and `AUX`).
-- **Clinical ECG Signal Processing (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector, clinical **ECG Signal Quality Index (`assess_ecg_sqi`)**, **ECG-Derived Respiration (`estimate_respiration_rate`)**, Malik/median ectopic beat cleaning, $O(n)$ natural cubic spline resampling, Radix-2 FFT, Welch PSD, and uneven-sampling Lomb-Scargle periodogram.
+- **Clinical ECG Signal Processing, Delineation & Quality (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector, **P-Q-R-S-T morphological delineation (`delineate_ecg`)** with `PR`/`QRS`/`QT`/`QTcB`/`QTcF` & beat-averaged templates, clinical **ECG Signal Quality Index (`assess_ecg_sqi`)**, **ECG-Derived Respiration (`estimate_respiration_rate`)**, Malik/median ectopic beat cleaning, $O(n)$ natural cubic spline resampling, Radix-2 FFT, **Welch PSD**, **Lomb-Scargle PSD**, and FFT-accelerated **Burg AR(p)** parametric PSD.
 - **Complete Clinical HRV Suite (`hrv`)**:
-  - **Time-Domain & Geometric**: `MeanNN`, `SDNN`, `RMSSD`, `SDSD`, `NN50`/`pNN50`, `NN20`/`pNN20`, `CVNN`, `CVSD`, `MedianNN`, `MAD`, `IQR`, `HTI` (1/128 s histogram), `TINN`.
-  - **Frequency-Domain**: `VLF` (0.0033–0.04 Hz), `LF` (0.04–0.15 Hz), `HF` (0.15–0.40 Hz), `Total Power`, `LF/HF`, `LFn`, `HFn`, peak frequencies — via both **Welch PSD** and **Lomb-Scargle PSD**.
+  - **Time-Domain, Geometric & Stress**: `MeanNN`, `SDNN`, `RMSSD`, `SDSD`, `NN50`/`pNN50`, `NN20`/`pNN20`, `CVNN`, `CVSD`, `MedianNN`, `MAD`, `IQR`, `HTI` (1/128 s histogram), `TINN`, and **Baevsky's Stress Index (`SI` / `√SI`)**.
+  - **Frequency-Domain (3 Engines)**: `VLF` (0.0033–0.04 Hz), `LF` (0.04–0.15 Hz), `HF` (0.15–0.40 Hz), `Total Power`, `LF/HF`, `LFn`, `HFn`, peak frequencies — via **Welch PSD**, **Lomb-Scargle PSD**, and **Burg AR(16)**.
   - **Nonlinear**: Poincaré `SD1`/`SD2`/`SD1:SD2`/ellipse area/`CSI`/`CVI`, **Sample Entropy (`SampEn`)**, **Approximate Entropy (`ApEn`)**, and **Detrended Fluctuation Analysis (`DFA α1`, `DFA α2`)**.
-- **Zero-Dependency Clinical SVG Charts (`viz`)**: Standard 5mm/1mm pink-grid ECG rhythm strip with R-peak markers, Poincaré scatter + 45° SD1/SD2 confidence ellipse, and shaded VLF/LF/HF PSD plots.
+- **Zero-Dependency Clinical SVG Charts (`viz`)**: Standard 5mm/1mm pink-grid ECG rhythm strip with R-peak markers, beat-averaged P-QRS-T morphology template with PR/QRS/QTc badge, NN interval tachogram with ±1 SD band & artifact markers, Poincaré scatter + 45° SD1/SD2 confidence ellipse, and shaded VLF/LF/HF PSD plots.
 - **Cross-Validated Against Python / SciPy**: Filter coefficients match `scipy.signal.butter` to $< 10^{-10}$; Time-Domain, Poincaré, Sample Entropy, and DFA α1 match independent Python reference implementations to $< 10^{-9}$.
 
 ## Visual Output Gallery (Generated Directly by `moon_cardio`)
@@ -20,6 +20,12 @@
 ### Clinical ECG Rhythm Strip (5mm / 1mm Millimeter Paper Grid + Detected R-Peaks)
 
 ![ECG Rhythm Strip](./docs/assets/ecg_strip.svg)
+
+### Beat-Averaged Morphology Template & NN Interval Tachogram
+
+| Beat-Averaged P-QRS-T Template (`PR`/`QRS`/`QTc`) | NN Tachogram (`Mean ± 1 SD`) |
+| :---: | :---: |
+| ![Beat Template](./docs/assets/beat_template.svg) | ![NN Tachogram](./docs/assets/tachogram.svg) |
 
 ### Poincaré Plot & HRV Power Spectral Density (Lomb-Scargle)
 
@@ -69,6 +75,8 @@ moon run cmd/main -- --json
 moon run cmd/main -- --ecg-svg > ecg.svg
 moon run cmd/main -- --poincare-svg > poincare.svg
 moon run cmd/main -- --psd-svg > psd.svg
+moon run cmd/main -- --tachogram-svg > tachogram.svg
+moon run cmd/main -- --beat-svg > beat_template.svg
 
 # Verify lint, formatting, and multi-target tests
 moon check --deny-warn
@@ -81,9 +89,9 @@ moon test --target js
 
 | Component | Reference Baseline | Agreement |
 | :--- | :--- | :--- |
-| Real Clinical MIT-BIH Record 100 (`wfdb` + `dsp`) | PhysioNet MIT-BIH `.dat`/`.atr` cardiologist beats (ODC-By 1.0) | `13/13` (`100%` Sensitivity & PPV, `< 10 ms` MAE, `Good` SQI) |
+| Real Clinical MIT-BIH Records 100, 101 & 119 (`wfdb` + `dsp`) | PhysioNet MIT-BIH `.dat`/`.atr` cardiologist beats (ODC-By 1.0, incl. `A` APC & wide `V` PVCs) | `34/34` (`100%` Sensitivity & PPV; `Good` SQI; PVCs flagged by RR cleaning) |
 | Butterworth 2nd-order LP/HP (`dsp`) | `scipy.signal.butter` | `< 1e-10` coefficient error |
-| Welch PSD (`dsp`) | `scipy.signal.welch` (Hann, 50% overlap) | Exact peak frequency; `< 1%` band power diff |
+| Welch PSD & Burg AR(p) (`dsp`) | `scipy.signal.welch` / Parseval variance identity | Exact peak frequency; `< 1%` band power / `< 5%` Parseval diff |
 | Time-Domain + Poincaré + SampEn + DFA (`hrv`) | Independent Python reference | `< 1e-9` absolute error |
 | Pan-Tompkins QRS Detector (`dsp`) | Clean & noisy 360 Hz synthetic ECG | `100%` F1 clean (`< 3 ms` MAE); `> 98%` F1 under baseline wander + 50 Hz hum + Gaussian noise |
 
@@ -91,9 +99,10 @@ moon test --target js
 
 | Benchmark | Workload | Mean Time |
 | :--- | :--- | ---: |
-| `wfdb_decode_format212_30s` | Decode 10,800 Format 212 samples + 16-bit checksum | `105.5 µs` |
-| `pan_tompkins_30s_360hz` | Zero-phase bandpass + 50 Hz notch + Pan-Tompkins QRS (30s @ 360 Hz) | `1.35 ms` |
-| `analyze_rr_180s_full_hrv` | Full 3-min HRV (Time + HTI/TINN + Welch + 512-bin Lomb-Scargle + Nonlinear) | `33.68 ms` |
+| `delineate_ecg_30s_360hz` | P-Q-R-S-T delineation + PR/QRS/QT/QTc + beat template (30s @ 360 Hz) | `74.5 µs` |
+| `wfdb_decode_format212_30s` | Decode 10,800 Format 212 samples + 16-bit checksum | `83.9 µs` |
+| `pan_tompkins_30s_360hz` | Zero-phase bandpass + 50 Hz notch + Pan-Tompkins QRS (30s @ 360 Hz) | `1.04 ms` |
+| `analyze_rr_180s_full_hrv` | Full 3-min HRV (Time + Stress + Welch + Lomb-Scargle + Burg AR(16) + Nonlinear) | `27.99 ms` |
 
 ## References
 

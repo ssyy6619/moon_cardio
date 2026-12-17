@@ -10,8 +10,12 @@ All notable changes to `ssyy6619/moon_cardio` are documented in this file.
 - **`dsp`**: Added clinical **ECG Signal Quality Index (`assess_ecg_sqi`)** implementing kurtosis (`kSQI`), QRS spectral ratio (`pSQI`), baseline drift ratio (`basSQI`), and contiguous flatline-run detection with `Good`/`Acceptable`/`Poor` grading.
 - **`dsp`**: Added **ECG-Derived Respiration (`estimate_respiration_rate`)** supporting both Respiratory Sinus Arrhythmia (`EDR-RSA`) and R-peak amplitude modulation (`EDR-Amplitude`) via uneven-sampling Lomb-Scargle spectral estimation.
 - **`moon_cardio`**: Added `analyze_wfdb_lead` for direct lead-name analysis (e.g., `"MLII"`, `"V5"`).
-- **Benchmarks**: Added `moon bench` suite (`cardio_bench_test.mbt`) covering Format 212 decode, zero-phase ECG cleaning + Pan-Tompkins QRS detection, and full 180-second HRV pipeline throughput.
-- **Validation**: Added real PhysioNet MIT-BIH Arrhythmia Database Record 100 clinical ECG & cardiologist annotation regression tests.
+- **`dsp`**: Added **P-Q-R-S-T morphological fiducial delineation (`delineate_ecg`)** computing median clinical `PR`, `QRS`, `QT`, Bazett `QTcB`, and Fridericia `QTcF` intervals with slope-based J-point detection (robust to ST depression/elevation) and beat-averaged morphology templates.
+- **`dsp` & `hrv`**: Added FFT-accelerated **Burg Autoregressive AR(p)** parametric PSD (`fit_burg_ar`, `burg_ar_psd`, `compute_frequency_domain_ar`) and **Baevsky's Stress Index (`compute_stress_index`)**.
+- **`viz`**: Added `render_tachogram_svg` (NN tachogram with ±1 SD band & ectopic markers) and `render_beat_template_svg` (beat-averaged P-QRS-T clinical waveform with interval summary).
+- **`moon_cardio` & `cmd/main`**: Wired SQI, EDR, Morphology (`PR`/`QRS`/`QT`/`QTc`), Baevsky Stress Index, and Burg AR(16) into `CardioReport`, Markdown/JSON reports, `render_extended_svgs`, and CLI `--tachogram-svg` / `--beat-svg` flags.
+- **Benchmarks**: Added `moon bench` suite (`cardio_bench_test.mbt`) covering Format 212 decode (`83.9 µs`), P-Q-R-S-T delineation (`74.5 µs`), zero-phase ECG cleaning + Pan-Tompkins QRS detection (`1.04 ms`), and full 180-second HRV pipeline throughput (`27.99 ms`).
+- **Validation**: Expanded real PhysioNet MIT-BIH Arrhythmia Database regression tests to **Records 100, 101, and 119** (34/34 cardiologist-annotated beats including APC `A` and wide PVCs `V`, 100% Sensitivity & PPV).
 
 ## [0.1.0] - 2026-12-12
 

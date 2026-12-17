@@ -28,4 +28,16 @@ test "SVG charts generate valid XML markup with expected clinical elements" {
   assert_true(psd_svg.has_prefix("<svg "))
   assert_true(psd_svg.contains("<polygon "))
   assert_true(psd_svg.contains("LF/HF="))
+
+  let tacho_svg = @viz.render_tachogram_svg(rr, rejected_indices=[2])
+  assert_true(tacho_svg.has_prefix("<svg "))
+  assert_true(tacho_svg.contains("<polyline "))
+  assert_true(tacho_svg.contains("<circle "))
+  assert_true(tacho_svg.contains("SDNN="))
+
+  let morph = @dsp.delineate_ecg(ecg.samples, peaks, ecg.sampling_freq)
+  let beat_svg = @viz.render_beat_template_svg(morph)
+  assert_true(beat_svg.has_prefix("<svg "))
+  assert_true(beat_svg.contains("QTcB="))
+  assert_true(beat_svg.contains("<polyline "))
 }
