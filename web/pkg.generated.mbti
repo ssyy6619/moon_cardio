@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ssyy6619/moon_cardio/web"
+
+// Values
+pub fn analyze_rr_text_web(String, String) -> String
+
+pub fn analyze_wfdb_web(String, String, String, Double) -> String
+
+pub fn run_mitbih_preset_web(String) -> String
+
+pub fn run_synthetic_web(Double, Double, Double, Double, Double, Double, Double) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
