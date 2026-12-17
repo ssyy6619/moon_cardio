@@ -88,6 +88,18 @@ fn delineate_single_beat(
   // Helper returning polarity-aligned amplitude relative to isoelectric line
   let val = fn(idx : Int32) -> Double { (ecg[idx] - iso) * r_sign }
 
+  // Compute peak QRS slope magnitude in [r - 45 ms, r + 45 ms] for slope-based onset/J-point detection
+  let qrs_sl_lo = clamp_idx(r - ms(45.0), n)
+  let qrs_sl_hi = clamp_idx(r + ms(45.0), n)
+  let mut max_qrs_slope = 1.0e-6
+  for idx = qrs_sl_lo + 1; idx <= qrs_sl_hi; idx = idx + 1 {
+    let sl = (val(idx) - val(idx - 1)).abs()
+    if sl > max_qrs_slope {
+      max_qrs_slope = sl
+    }
+  }
+  let flat_slope = 0.04 * max_qrs_slope
+
   // 2. Q-peak: minimum in [r - 55 ms, r - 8 ms]
   let q_lo = clamp_idx(r - ms(55.0), n)
   let q_hi = clamp_idx(r - ms(8.0), n)
@@ -101,20 +113,23 @@ fn delineate_single_beat(
     }
   }
 
-  // Q-onset: walk backwards from q_peak up to 35 ms until waveform returns near baseline
+  // Q-onset: walk backwards from q_peak up to 35 ms until baseline return or slope flattening
   let q_on_lim = clamp_idx(q_peak - ms(35.0), n)
   let q_thresh = 0.10 * q_min.abs() + 0.01
   let mut q_onset = q_on_lim
   let mut i = q_peak - 1
   while i >= q_on_lim {
-    if val(i).abs() <= q_thresh || (q_min < 0.0 && val(i) >= 0.0) {
+    let sl = if i > 0 { (val(i) - val(i - 1)).abs() } else { 0.0 }
+    if val(i).abs() <= q_thresh ||
+      (q_min < 0.0 && val(i) >= 0.0) ||
+      sl <= flat_slope {
       q_onset = i
       break
     }
     i -= 1
   }
 
-  // 3. S-peak: minimum in [r + 8 ms, r + 65 ms]
+  // 3. S-peak: first local minimum after R in [r + 8 ms, r + 65 ms], falling back to global min
   let s_lo = clamp_idx(r + ms(8.0), n)
   let s_hi = clamp_idx(r + ms(65.0), n)
   let mut s_peak = s_lo
@@ -127,14 +142,36 @@ fn delineate_single_beat(
     }
   }
 
-  // S-offset (J-point): walk forwards from s_peak up to 45 ms until waveform returns near baseline
-  let s_off_lim = clamp_idx(s_peak + ms(45.0), n)
+  // S-offset (J-point): walk forwards from r + 15 ms (or s_peak if earlier prominent S)
+  // until baseline crossing OR steep QRS slope flattens into the ST segment (robust to ST depression/elevation)
+  let s_off_lim = clamp_idx(r + ms(85.0), n)
   let s_thresh = 0.10 * s_min.abs() + 0.01
-  let mut s_offset = s_off_lim
-  for idx = s_peak + 1; idx <= s_off_lim; idx = idx + 1 {
-    if val(idx).abs() <= s_thresh || (s_min < 0.0 && val(idx) >= 0.0) {
+  let mut s_offset = if s_peak + ms(25.0) < s_off_lim {
+    clamp_idx(s_peak + ms(25.0), n)
+  } else {
+    s_off_lim
+  }
+  let j_start = if s_peak < r + ms(45.0) {
+    s_peak + 1
+  } else {
+    clamp_idx(r + ms(20.0), n)
+  }
+  let mut flat_run = 0
+  for idx = j_start; idx <= s_off_lim; idx = idx + 1 {
+    let v = val(idx)
+    if v.abs() <= s_thresh || (s_min < 0.0 && idx > s_peak && v >= 0.0) {
       s_offset = idx
       break
+    }
+    let sl = if idx + 1 < n { (val(idx + 1) - v).abs() } else { 0.0 }
+    if sl <= flat_slope {
+      flat_run += 1
+      if flat_run >= 3 {
+        s_offset = idx - 2
+        break
+      }
+    } else {
+      flat_run = 0
     }
   }
 
