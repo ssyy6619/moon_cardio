@@ -54,3 +54,22 @@ test "r_peaks_to_rr_ms converts sample indices accurately" {
   assert_true((rr[1] - 800.0).abs() < 1.0e-9)
   assert_true((rr[2] - 1000.0).abs() < 1.0e-9)
 }
+
+///|
+test "parse_rr_csv handles headers, comments, mixed delimiters, and seconds auto-conversion" {
+  let csv_sec =
+    #|# Polar H10 export
+    #|rr_interval_sec
+    #|0.800, 0.850; 0.790
+    #|0.820 0.810
+  let ms = @dsp.parse_rr_csv(csv_sec)
+  assert_eq(ms.length(), 5)
+  assert_true((ms[0] - 800.0).abs() < 1.0e-9)
+  assert_true((ms[1] - 850.0).abs() < 1.0e-9)
+  assert_true((ms[4] - 810.0).abs() < 1.0e-9)
+
+  // Already in milliseconds -> kept unchanged
+  let csv_ms = "rr_ms\n795, 810, 825, 800"
+  let kept = @dsp.parse_rr_csv(csv_ms)
+  assert_eq(kept, [795.0, 810.0, 825.0, 800.0])
+}

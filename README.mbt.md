@@ -1,6 +1,6 @@
 # moon_cardio
 
-[中文说明 (Chinese README)](./README_CN.md)
+[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/)
 
 **Pure MoonBit biomedical ECG/WFDB format parser, Pan-Tompkins QRS detector, clinical Heart Rate Variability (HRV) engine, and SVG visualizer — zero external FFI dependencies, multi-target (`wasm`, `wasm-gc`, `js`, `native`).**
 
@@ -54,13 +54,14 @@ test "quick start: analyze RR intervals and generate report" {
 
 | Package | Responsibility |
 | :--- | :--- |
-| `ssyy6619/moon_cardio` | High-level facade (`analyze_ecg`, `analyze_rr`, `analyze_wfdb`, `render_report_svgs`, Markdown/JSON reports) |
-| `ssyy6619/moon_cardio/wfdb` | PhysioNet WFDB `.hea`, `.dat` (Format 16/61/80/212 + 16-bit checksums), `.atr` MIT-BIH binary annotations |
-| `ssyy6619/moon_cardio/dsp` | Butterworth/Notch IIR biquads, zero-phase `filtfilt`, Pan-Tompkins QRS detector, RR cleaning, cubic spline, FFT, Welch & Lomb-Scargle PSD |
-| `ssyy6619/moon_cardio/hrv` | Time-domain, Geometric (`HTI`/`TINN`), Frequency-domain (Welch & Lomb-Scargle), Nonlinear (`SD1`/`SD2`, `SampEn`, `ApEn`, `DFA α1/α2`) |
-| `ssyy6619/moon_cardio/viz` | Zero-dependency SVG ECG strip, Poincaré plot, and PSD band visualization |
+| `ssyy6619/moon_cardio` | High-level facade (`analyze_ecg`, `analyze_rr`, `analyze_rr_csv`, `analyze_wfdb`, `analyze_wfdb_lead`, `render_report_svgs`, `render_extended_svgs`) |
+| `ssyy6619/moon_cardio/wfdb` | PhysioNet WFDB `.hea`, `.dat` (bidirectional Format 16/24/32/61/80/212 + 16-bit checksums), `.atr` MIT-BIH binary annotations |
+| `ssyy6619/moon_cardio/dsp` | Butterworth/Notch IIR biquads, zero-phase `filtfilt`, Pan-Tompkins QRS, P-Q-R-S-T delineation (`PR`/`QRS`/`QTc`), SQI, EDR, RR CSV & cleaning, cubic spline, FFT, Welch / Lomb-Scargle / Burg AR(p) PSD |
+| `ssyy6619/moon_cardio/hrv` | Time-domain, Geometric (`HTI`/`TINN`), Baevsky Stress (`SI`/`√SI`), 3-engine Frequency-domain, Nonlinear (`SD1`/`SD2`, `SampEn`, `ApEn`, `DFA α1/α2`) |
+| `ssyy6619/moon_cardio/viz` | Zero-dependency SVG ECG strip, Beat-Averaged Template, NN Tachogram, Poincaré plot, and PSD band visualization |
 | `ssyy6619/moon_cardio/synth` | Synthetic P-QRS-T Lead II ECG and RSA tachogram generator with deterministic noise |
-| `cmd/main` | Runnable CLI exporting Markdown reports, JSON summaries, and SVG charts |
+| `ssyy6619/moon_cardio/web` | MoonBit JS/ESM `foreign_library` powering the offline interactive browser workbench (`docs/index.html`) |
+| `cmd/main` | Runnable CLI exporting Markdown reports, JSON summaries, and 5 clinical SVG charts |
 
 ## CLI Usage
 

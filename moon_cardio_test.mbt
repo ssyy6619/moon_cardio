@@ -45,3 +45,17 @@ test "analyze_wfdb rejects out-of-range channel index" {
   }
   assert_true(r is Err(@moon_cardio.InvalidChannel(3)))
 }
+
+///|
+test "analyze_rr_csv parses wearable seconds CSV and runs full HRV report" {
+  let csv =
+    #|# Wearable export
+    #|rr_sec
+    #|0.812, 0.825, 0.840, 0.818, 0.795, 0.780, 0.792, 0.815, 0.838, 0.855
+    #|0.848, 0.820, 0.790, 0.775, 0.788, 0.810, 0.842, 0.868, 0.860, 0.830
+  let rep = @moon_cardio.analyze_rr_csv(csv, record_name="wearable_demo")
+  assert_eq(rep.record_name, "wearable_demo")
+  assert_eq(rep.time_domain.count, 20)
+  assert_true(rep.time_domain.sdnn_ms > 20.0)
+  assert_true(rep.stress.stress_index > 0.0)
+}

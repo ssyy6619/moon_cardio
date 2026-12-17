@@ -53,6 +53,55 @@ pub fn rr_timestamps_sec(rr_ms : Array[Double]) -> Array[Double] {
 }
 
 ///|
+/// Parse wearable / Kubios RR-interval CSV or plain-text exports into milliseconds.
+/// Supports comma, semicolon, tab, space, and newline delimiters, ignores `#` comment lines
+/// and non-numeric header tokens, and automatically converts seconds to milliseconds when
+/// the median value lies in `(0.1, 10.0)` (disable via `auto_convert_sec=false`).
+pub fn parse_rr_csv(
+  text : String,
+  auto_convert_sec~ : Bool = true,
+) -> Array[Double] {
+  let raw_vals : Array[Double] = []
+  let tok = StringBuilder()
+  let flush = fn() {
+    if !tok.is_empty() {
+      let s = tok.to_string()
+      tok.reset()
+      let parsed : Double? = Some(@string.parse_double(s[:])) catch {
+        _ => None
+      }
+      match parsed {
+        Some(v) => if v > 0.0 && !v.is_nan() { raw_vals.push(v) }
+        None => ()
+      }
+    }
+  }
+  for raw_line in text[:].split("\n") {
+    let line = raw_line.trim()
+    if line.is_empty() || line.has_prefix("#") {
+      continue
+    }
+    for ch in line {
+      if ch == ',' || ch == ';' || ch == ' ' || ch == '\t' || ch == '\r' {
+        flush()
+      } else {
+        tok.write_char(ch)
+      }
+    }
+    flush()
+  }
+  if raw_vals.is_empty() || !auto_convert_sec {
+    return raw_vals
+  }
+  let med = median_of_window(raw_vals)
+  if med > 0.1 && med < 10.0 {
+    Array::makei(raw_vals.length(), fn(i) { raw_vals[i] * 1000.0 })
+  } else {
+    raw_vals
+  }
+}
+
+///|
 fn median_of_window(xs : Array[Double]) -> Double {
   let copy = xs.copy()
   copy.sort()

@@ -1,6 +1,6 @@
 # moon_cardio
 
-[English README](./README.md)
+[English README](./README.md) · [**在线交互式浏览器工作台（纯前端零后端）**](https://ssyy6619.github.io/moon_cardio/)
 
 **纯 MoonBit 零依赖生物医学心电（WFDB/ECG）格式解析、Pan-Tompkins QRS 检测、临床心率变异性（HRV）分析引擎与 SVG 图表库，原生支持 `wasm` / `wasm-gc` / `js` / `native` 多后端。**
 
@@ -37,13 +37,14 @@
 
 | 子包 | 核心职责 |
 | :--- | :--- |
-| `ssyy6619/moon_cardio` | 顶层端到端分析 API（`analyze_ecg`、`analyze_rr`、`analyze_wfdb`、`render_report_svgs`、Markdown/JSON 报告） |
-| `ssyy6619/moon_cardio/wfdb` | PhysioNet WFDB `.hea`、`.dat`（Format 16/61/80/212 + 校验和）、`.atr` 标注二进制编解码 |
-| `ssyy6619/moon_cardio/dsp` | Butterworth/Notch IIR 滤波、零相位 `filtfilt`、Pan-Tompkins R 波检测、RR 清洗、三次样条、FFT、Welch & Lomb-Scargle PSD |
-| `ssyy6619/moon_cardio/hrv` | 时域、几何（`HTI`/`TINN`）、频域（Welch & Lomb-Scargle）与非线性（`SD1`/`SD2`、`SampEn`、`ApEn`、`DFA α1/α2`）HRV 引擎 |
-| `ssyy6619/moon_cardio/viz` | 零依赖 SVG 心电图、Poincaré 散点图与 PSD 功率谱绘图 |
+| `ssyy6619/moon_cardio` | 顶层端到端分析 API（`analyze_ecg`、`analyze_rr`、`analyze_rr_csv`、`analyze_wfdb`、`analyze_wfdb_lead`、报告与 SVG 导出） |
+| `ssyy6619/moon_cardio/wfdb` | PhysioNet WFDB `.hea`、`.dat`（Format 16/24/32/61/80/212 双向 + 校验和）、`.atr` 标注二进制编解码 |
+| `ssyy6619/moon_cardio/dsp` | Butterworth/Notch 滤波、`filtfilt`、Pan-Tompkins、P-Q-R-S-T 定位、SQI、EDR、RR CSV 解析与清洗、三次样条、FFT、Welch/Lomb/Burg AR |
+| `ssyy6619/moon_cardio/hrv` | 时域、几何（`HTI`/`TINN`）、Baevsky 压力指数、三引擎频域与非线性（`SD1`/`SD2`、`SampEn`、`ApEn`、`DFA α1/α2`） |
+| `ssyy6619/moon_cardio/viz` | 零依赖 SVG：5mm/1mm 心电图、平均心拍模板、NN 趋势图、Poincaré 散点椭圆图、PSD 功率谱图 |
 | `ssyy6619/moon_cardio/synth` | 可控心率、LF/RSA 调制、基线漂移与工频干扰的合成 P-QRS-T 心电生成器 |
-| `cmd/main` | 可运行演示命令行工具，支持输出 Markdown 报告、JSON 与三张 SVG 图表 |
+| `ssyy6619/moon_cardio/web` | MoonBit JS/ESM `foreign_library`，驱动 `docs/index.html` 离线交互式临床工作台 |
+| `cmd/main` | 可运行演示命令行工具，支持输出 Markdown 报告、JSON 与五张 SVG 图表 |
 
 ## 快速运行
 

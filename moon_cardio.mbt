@@ -79,6 +79,18 @@ pub fn analyze_rr(
 }
 
 ///|
+/// Parse RR intervals from CSV / plain-text wearable exports (ms or seconds)
+/// and run the full clinical HRV analysis suite.
+pub fn analyze_rr_csv(
+  csv_text : String,
+  record_name~ : String = "rr_csv",
+  clean_artifacts~ : Bool = true,
+) -> CardioReport raise CardioError {
+  let rrs = @dsp.parse_rr_csv(csv_text)
+  analyze_rr(rrs, record_name~, clean_artifacts~)
+}
+
+///|
 /// Run an end-to-end clinical ECG analysis pipeline:
 /// zero-phase Butterworth/Notch cleaning -> SQI -> Pan-Tompkins R-peak detection ->
 /// P-Q-R-S-T delineation -> EDR respiration -> RR cleaning -> full HRV suite.
