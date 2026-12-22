@@ -1,19 +1,19 @@
 # moon_cardio
 
-[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/)
+[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io Docs (`v0.1.0`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
 
 **Pure MoonBit biomedical ECG/WFDB format parser, Pan-Tompkins QRS detector, clinical Heart Rate Variability (HRV) engine, and SVG visualizer — zero external FFI dependencies, multi-target (`wasm`, `wasm-gc`, `js`, `native`).**
 
 ## Highlights
 
 - **PhysioNet WFDB Standard Codec (`wfdb`)**: Full `.hea` header parser/serializer with case-insensitive lead lookup, bidirectional `.dat` binary signal decoders/encoders for **Format 16**, **Format 24**, **Format 32**, **Format 61**, **Format 80**, and **Format 212** (MIT-BIH 12-bit packed) with signed 16-bit checksum verification, plus **MIT-BIH `.atr`** annotation binary codec (including PDP-11 32-bit `SKIP`, `NUM`, `SUB`, `CHN`, and `AUX`).
-- **Clinical ECG Signal Processing, Delineation & Quality (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector, **P-Q-R-S-T morphological delineation (`delineate_ecg`)** with `PR`/`QRS`/`QT`/`QTcB`/`QTcF` & beat-averaged templates, clinical **ECG Signal Quality Index (`assess_ecg_sqi`)**, **ECG-Derived Respiration (`estimate_respiration_rate`)**, Malik/median ectopic beat cleaning, $O(n)$ natural cubic spline resampling, Radix-2 FFT, **Welch PSD**, **Lomb-Scargle PSD**, and FFT-accelerated **Burg AR(p)** parametric PSD.
+- **Clinical ECG Signal Processing, Delineation & Quality (`dsp`)**: Bilinear-transform Butterworth LP/HP/BP & 50/60 Hz Notch IIR biquads, odd-reflection zero-phase `filtfilt`, Pan-Tompkins QRS/R-peak detector, **P-Q-R-S-T morphological delineation (`delineate_ecg`)** with `PR`/`QRS`/`QT`/`QTcB`/`QTcF` & beat-averaged templates, clinical **ECG Signal Quality Index (`assess_ecg_sqi`)**, **ECG-Derived Respiration (`estimate_respiration_rate`)**, Malik/median ectopic beat cleaning, `O(n)` natural cubic spline resampling, Radix-2 FFT, **Welch PSD**, **Lomb-Scargle PSD**, and FFT-accelerated **Burg AR(p)** parametric PSD.
 - **Complete Clinical HRV Suite (`hrv`)**:
   - **Time-Domain, Geometric & Stress**: `MeanNN`, `SDNN`, `RMSSD`, `SDSD`, `NN50`/`pNN50`, `NN20`/`pNN20`, `CVNN`, `CVSD`, `MedianNN`, `MAD`, `IQR`, `HTI` (1/128 s histogram), `TINN`, and **Baevsky's Stress Index (`SI` / `√SI`)**.
   - **Frequency-Domain (3 Engines)**: `VLF` (0.0033–0.04 Hz), `LF` (0.04–0.15 Hz), `HF` (0.15–0.40 Hz), `Total Power`, `LF/HF`, `LFn`, `HFn`, peak frequencies — via **Welch PSD**, **Lomb-Scargle PSD**, and **Burg AR(16)**.
   - **Nonlinear**: Poincaré `SD1`/`SD2`/`SD1:SD2`/ellipse area/`CSI`/`CVI`, **Sample Entropy (`SampEn`)**, **Approximate Entropy (`ApEn`)**, and **Detrended Fluctuation Analysis (`DFA α1`, `DFA α2`)**.
 - **Zero-Dependency Clinical SVG Charts (`viz`)**: Standard 5mm/1mm pink-grid ECG rhythm strip with R-peak markers, beat-averaged P-QRS-T morphology template with PR/QRS/QTc badge, NN interval tachogram with ±1 SD band & artifact markers, Poincaré scatter + 45° SD1/SD2 confidence ellipse, and shaded VLF/LF/HF PSD plots.
-- **Cross-Validated Against Python / SciPy**: Filter coefficients match `scipy.signal.butter` to $< 10^{-10}$; Time-Domain, Poincaré, Sample Entropy, and DFA α1 match independent Python reference implementations to $< 10^{-9}$.
+- **Cross-Validated Against Python / SciPy**: Filter coefficients match `scipy.signal.butter` to `< 1e-10`; Time-Domain, Poincaré, Sample Entropy, and DFA α1 match independent Python reference implementations to `< 1e-9`.
 
 ## Visual Output Gallery (Generated Directly by `moon_cardio`)
 
@@ -32,6 +32,12 @@
 | Poincaré Plot (`SD1` / `SD2` Ellipse) | HRV PSD (`VLF` / `LF` / `HF` Bands) |
 | :---: | :---: |
 | ![Poincaré Plot](./docs/assets/poincare.svg) | ![HRV PSD](./docs/assets/psd.svg) |
+
+## Installation
+
+```bash
+moon add ssyy6619/moon_cardio
+```
 
 ## Quick Example (Verified Doctest)
 

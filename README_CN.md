@@ -1,6 +1,6 @@
 # moon_cardio
 
-[English README](./README.md) · [**在线交互式浏览器工作台（纯前端零后端）**](https://ssyy6619.github.io/moon_cardio/)
+[English README](./README.md) · [**在线交互式浏览器工作台（纯前端零后端）**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io 官方文档 (`v0.1.0`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
 
 **纯 MoonBit 零依赖生物医学心电（WFDB/ECG）格式解析、Pan-Tompkins QRS 检测、临床心率变异性（HRV）分析引擎与 SVG 图表库，原生支持 `wasm` / `wasm-gc` / `js` / `native` 多后端。**
 
@@ -45,6 +45,12 @@
 | `ssyy6619/moon_cardio/synth` | 可控心率、LF/RSA 调制、基线漂移与工频干扰的合成 P-QRS-T 心电生成器 |
 | `ssyy6619/moon_cardio/web` | MoonBit JS/ESM `foreign_library`，驱动 `docs/index.html` 离线交互式临床工作台 |
 | `cmd/main` | 可运行演示命令行工具，支持输出 Markdown 报告、JSON 与五张 SVG 图表 |
+
+## 安装依赖
+
+```bash
+moon add ssyy6619/moon_cardio
+```
 
 ## 快速运行
 

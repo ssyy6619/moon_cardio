@@ -1,6 +1,6 @@
 # moon_cardio
 
-[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/)
+[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io Docs (`v0.1.0`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
 
 **Pure MoonBit biomedical ECG/WFDB format parser, Pan-Tompkins QRS detector, clinical Heart Rate Variability (HRV) engine, and SVG visualizer — zero external FFI dependencies, multi-target (`wasm`, `wasm-gc`, `js`, `native`).**
 
@@ -32,6 +32,12 @@
 | Poincaré Plot (`SD1` / `SD2` Ellipse) | HRV PSD (`VLF` / `LF` / `HF` Bands) |
 | :---: | :---: |
 | ![Poincaré Plot](./docs/assets/poincare.svg) | ![HRV PSD](./docs/assets/psd.svg) |
+
+## Installation
+
+```bash
+moon add ssyy6619/moon_cardio
+```
 
 ## Quick Example
 
