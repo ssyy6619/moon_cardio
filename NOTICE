@@ -1,0 +1,33 @@
+moon_cardio
+Copyright 2026 ssyy6619
+
+This product is licensed under the Apache License, Version 2.0
+(see LICENSE for the full license text).
+
+All signal-processing, WFDB codec, HRV analytics, morphological delineation,
+and SVG rendering algorithms in this repository are original pure-MoonBit
+implementations based on published peer-reviewed specifications with zero
+external library dependencies.
+
+================================================================================
+Third-Party Clinical Test Data Notice (ODC-By 1.0)
+================================================================================
+
+This repository includes short (10-second, 3,600-sample @ 360 Hz) clinical ECG
+excerpts from Records 100, 101, and 119 of the MIT-BIH Arrhythmia Database
+solely for automated regression testing, runnable CLI examples, and interactive
+browser demonstration (in `mitbih_100_test.mbt`, `mitbih_multi_record_test.mbt`,
+`web/presets.mbt`, and `examples/`).
+
+Dataset: MIT-BIH Arrhythmia Database (version 1.0.0)
+Source:  https://physionet.org/content/mitdb/1.0.0/
+License: Open Data Commons Attribution License v1.0 (ODC-By 1.0)
+         https://opendatacommons.org/licenses/by/1-0/
+
+Attribution:
+- Moody GB, Mark RG. The impact of the MIT-BIH Arrhythmia Database.
+  IEEE Eng in Med and Biol 20(3):45-50 (2001). PMID: 11446209.
+- Goldberger AL, Amaral LAN, Glass L, Hausdorff JM, Ivanov PCh, Mark RG,
+  Mietus JE, Moody GB, Peng C-K, Stanley HE. PhysioBank, PhysioToolkit, and
+  PhysioNet: Components of a New Research Resource for Complex Physiologic
+  Signals. Circulation 101(23):e215-e220 (2000).

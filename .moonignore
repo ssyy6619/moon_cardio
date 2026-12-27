@@ -1,0 +1,11 @@
+.DS_Store
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+.githooks/
+
+# Exclude GitHub Pages browser workbench bundle while preserving docs/assets/*.svg for mooncakes.io README
+docs/index.html
+docs/moon_cardio_web.js

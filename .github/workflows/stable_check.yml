@@ -30,12 +30,16 @@ jobs:
           moon update
 
       - name: moon check
-        run: moon check --deny-warn
+        run: moon check --deny-warn --target all
 
       - name: format diff
         run: |
           moon fmt
           git diff --exit-code
+
+      - name: moon build
+        run: |
+          moon build --target all --release
 
       - name: moon test
         run: |
@@ -44,3 +48,8 @@ jobs:
       - name: moon test --release
         run: |
           moon test --target all --release
+
+      - name: CLI smoke test
+        run: |
+          moon run cmd/main -- --version
+          moon run cmd/main -- --scenario stress --json

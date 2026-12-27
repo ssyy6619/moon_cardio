@@ -1,6 +1,6 @@
 # moon_cardio
 
-[English README](./README.md) · [**在线交互式浏览器工作台（纯前端零后端）**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io 官方文档 (`v0.1.0`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
+[English README](./README.md) · [**在线交互式浏览器工作台（纯前端零后端）**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io 官方文档 (`v0.1.1`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
 
 **纯 MoonBit 零依赖生物医学心电（WFDB/ECG）格式解析、Pan-Tompkins QRS 检测、临床心率变异性（HRV）分析引擎与 SVG 图表库，原生支持 `wasm` / `wasm-gc` / `js` / `native` 多后端。**
 
@@ -46,20 +46,38 @@
 | `ssyy6619/moon_cardio/web` | MoonBit JS/ESM `foreign_library`，驱动 `docs/index.html` 离线交互式临床工作台 |
 | `cmd/main` | 可运行演示命令行工具，支持输出 Markdown 报告、JSON 与五张 SVG 图表 |
 
-## 安装依赖
+## 安装依赖与源码构建
+
+在已有 MoonBit 项目中引入（要求 `moonc >= 1.0.0-rc3`）：
 
 ```bash
 moon add ssyy6619/moon_cardio
 ```
 
-## 快速运行
+或从源码克隆构建与复现：
+
+```bash
+git clone https://github.com/ssyy6619/moon_cardio.git
+cd moon_cardio
+moon build --release
+moon test --target wasm
+```
+
+## 快速运行与可复现样例
+
+完整样例数据（`examples/resting_rr.csv`、`examples/mitbih_100_10s.{hea,dat}`）及命令行说明见 [`examples/README.md`](./examples/README.md)。
 
 ```bash
 # 运行完整端到端合成心电演示（WFDB Format 212 -> Pan-Tompkins -> HRV 临床报告）
 moon run cmd/main
 
-# 导出结构化 JSON 指标
+# 导出结构化 JSON 指标或切换生理模拟场景（stress / athletic / noisy）
 moon run cmd/main -- --json
+moon run cmd/main -- --scenario stress --json
+moon run cmd/main -- --scenario athletic
+
+# 直接分析穿戴设备 RR 间期 CSV 文件（自动识别 timestamp_s,rr_ms 多列表格）
+moon run cmd/main -- --rr "$(cat examples/resting_rr.csv)" --json
 
 # 导出五张 SVG 临床图表
 moon run cmd/main -- --ecg-svg > ecg.svg
@@ -68,8 +86,9 @@ moon run cmd/main -- --psd-svg > psd.svg
 moon run cmd/main -- --tachogram-svg > tachogram.svg
 moon run cmd/main -- --beat-svg > beat_template.svg
 
-# 静态检查与多后端测试
-moon check --deny-warn
+# 静态检查、构建与多后端测试
+moon check --deny-warn --target all
+moon build --release
 moon test --target wasm
 moon test --target wasm-gc
 moon test --target js
@@ -84,6 +103,7 @@ moon test --target js
   - `pan_tompkins_30s_360hz`（30 秒 360 Hz 零相位滤波 + 陷波 + R 波检测）：**`1.04 ms`**
   - `analyze_rr_180s_full_hrv`（3 分钟全套时/压力/Welch/Lomb/Burg AR/非线性 HRV）：**`27.99 ms`**
 
-## 开源协议
+## 开源协议与临床数据署名
 
-本项目基于 [Apache-2.0](./LICENSE) 协议开源。
+- **代码许可**：本项目全部算法均为纯 MoonBit 原创实现，基于 [Apache-2.0](./LICENSE) 协议开源。
+- **临床测试数据声明**：测试与在线工作台内置的 3 段 10 秒 PhysioNet MIT-BIH 心律失常数据库（Record 100 / 101 / 119）临床切片遵循 **ODC-By 1.0** 协议，完整引用与署名见 [NOTICE](./NOTICE)。

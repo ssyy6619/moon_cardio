@@ -1,6 +1,6 @@
 # moon_cardio
 
-[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io Docs (`v0.1.0`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
+[中文说明 (Chinese README)](./README_CN.md) · [**Live Interactive Browser Workbench (Zero-Backend)**](https://ssyy6619.github.io/moon_cardio/) · [**mooncakes.io Docs (`v0.1.1`)**](https://mooncakes.io/docs/ssyy6619/moon_cardio)
 
 **Pure MoonBit biomedical ECG/WFDB format parser, Pan-Tompkins QRS detector, clinical Heart Rate Variability (HRV) engine, and SVG visualizer — zero external FFI dependencies, multi-target (`wasm`, `wasm-gc`, `js`, `native`).**
 
@@ -35,8 +35,19 @@
 
 ## Installation
 
+Add `moon_cardio` to an existing MoonBit module (requires `moonc >= 1.0.0-rc3`):
+
 ```bash
 moon add ssyy6619/moon_cardio
+```
+
+Or clone and build from source:
+
+```bash
+git clone https://github.com/ssyy6619/moon_cardio.git
+cd moon_cardio
+moon build --release
+moon test --target wasm
 ```
 
 ## Quick Example (Verified Doctest)
@@ -69,24 +80,33 @@ test "quick start: analyze RR intervals and generate report" {
 | `ssyy6619/moon_cardio/web` | MoonBit JS/ESM `foreign_library` powering the offline interactive browser workbench (`docs/index.html`) |
 | `cmd/main` | Runnable CLI exporting Markdown reports, JSON summaries, and 5 clinical SVG charts |
 
-## CLI Usage
+## CLI Usage & Runnable Examples
+
+See [`examples/README.md`](./examples/README.md) for sample datasets (`examples/resting_rr.csv`, `examples/mitbih_100_10s.{hea,dat}`) and full reproduction recipes.
 
 ```bash
 # Run full synthetic WFDB Format 212 -> Pan-Tompkins -> HRV demo (Markdown output)
 moon run cmd/main
 
-# Export JSON metrics
+# Export JSON metrics or compare physiological simulation scenarios
 moon run cmd/main -- --json
+moon run cmd/main -- --scenario stress --json
+moon run cmd/main -- --scenario athletic
+moon run cmd/main -- --scenario noisy
 
-# Export clinical SVG charts
+# Analyze wearable RR-interval CSV exports directly (supports timestamp_s,rr_ms)
+moon run cmd/main -- --rr "$(cat examples/resting_rr.csv)" --json
+
+# Export all five clinical SVG charts
 moon run cmd/main -- --ecg-svg > ecg.svg
 moon run cmd/main -- --poincare-svg > poincare.svg
 moon run cmd/main -- --psd-svg > psd.svg
 moon run cmd/main -- --tachogram-svg > tachogram.svg
 moon run cmd/main -- --beat-svg > beat_template.svg
 
-# Verify lint, formatting, and multi-target tests
-moon check --deny-warn
+# Verify lint, formatting, builds, and multi-target tests
+moon check --deny-warn --target all
+moon build --release
 moon test --target wasm
 moon test --target wasm-gc
 moon test --target js
@@ -120,6 +140,7 @@ moon test --target js
 - Richman, J. S., & Moorman, J. R. (2000). *Physiological Time-Series Analysis Using Approximate Entropy and Sample Entropy*. Am. J. Physiol.
 - Peng, C. K. et al. (1995). *Quantification of Scaling Exponents and Crossover Phenomena in Nonstationary Heartbeat Time Series*. Chaos.
 
-## License
+## License & Data Attribution
 
-Licensed under the [Apache License 2.0](./LICENSE).
+- **Source Code**: Original pure-MoonBit implementation licensed under the [Apache License 2.0](./LICENSE).
+- **Clinical Test Data**: Embedded 10-second clinical ECG excerpts from PhysioNet MIT-BIH Arrhythmia Database Records 100, 101, and 119 are used under the **Open Data Commons Attribution License v1.0 (ODC-By 1.0)** — see [NOTICE](./NOTICE) for full citations and attributions.

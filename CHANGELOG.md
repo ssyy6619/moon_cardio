@@ -2,6 +2,18 @@
 
 All notable changes to `ssyy6619/moon_cardio` are documented in this file.
 
+## [0.1.1] - 2026-12-27
+
+### Added
+- **Runnable Examples (`examples/`)**: Added reproducible sample fixtures (`examples/resting_rr.csv`, `examples/mitbih_100_10s.hea`, `examples/mitbih_100_10s.dat`) and step-by-step usage guide (`examples/README.md`).
+- **Enhanced CLI (`cmd/main`)**: Added physiological simulation scenarios (`--scenario resting|stress|athletic|noisy`), direct wearable RR CSV analysis (`--rr <csv>`), `--version`, and dedicated CLI unit tests (`cmd/main/main_wbtest.mbt`).
+- **Smart Tabular RR CSV Parser (`dsp`)**: Upgraded `parse_rr_csv` to detect multi-column wearable CSV headers (`timestamp_s,rr_ms`, `ibi_ms`, `nn_ms`) and headerless 2-column monotonic `(timestamp, rr)` exports while staying backward-compatible with flat RR lists.
+- **Compliance & Packaging**: Added standard Apache-2.0 `NOTICE` file with explicit PhysioNet MIT-BIH Arrhythmia Database (ODC-By 1.0) attribution and `.moonignore` to exclude standalone GitHub Pages JS/HTML assets from `mooncakes.io` packages while keeping README SVG charts intact.
+- **CI Build & Smoke Pipeline**: Expanded GitHub Actions across Linux, macOS, and Windows to explicitly run `moon check --deny-warn --target all`, `moon build --target all --release`, multi-target debug/release tests, and CLI smoke tests.
+
+### Changed
+- **MoonBit `v1.0.0-rc3` Compatibility**: Verified full codebase under `moonc v1.0.0-rc3`, refreshed all generated `.mbti` interface headers, rebuilt the browser workbench JS bundle (`docs/moon_cardio_web.js`), and removed unused scaffold templates.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
