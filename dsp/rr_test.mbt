@@ -72,4 +72,20 @@ test "parse_rr_csv handles headers, comments, mixed delimiters, and seconds auto
   let csv_ms = "rr_ms\n795, 810, 825, 800"
   let kept = @dsp.parse_rr_csv(csv_ms)
   assert_eq(kept, [795.0, 810.0, 825.0, 800.0])
+
+  // Multi-column wearable CSV with timestamp + RR header
+  let csv_two_col =
+    #|# Kubios / Polar export
+    #|timestamp_s,rr_ms
+    #|0.812,812.0
+    #|1.637,825.0
+    #|2.477,840.0
+  assert_eq(@dsp.parse_rr_csv(csv_two_col), [812.0, 825.0, 840.0])
+
+  // Headerless 2-column (monotonic timestamp, RR in seconds)
+  let csv_pair = "0.80,0.800\n1.62,0.820\n2.45,0.830\n3.26,0.810"
+  let pair_ms = @dsp.parse_rr_csv(csv_pair)
+  assert_eq(pair_ms.length(), 4)
+  assert_true((pair_ms[0] - 800.0).abs() < 1.0e-9)
+  assert_true((pair_ms[3] - 810.0).abs() < 1.0e-9)
 }

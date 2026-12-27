@@ -53,43 +53,155 @@ pub fn rr_timestamps_sec(rr_ms : Array[Double]) -> Array[Double] {
 }
 
 ///|
+fn split_csv_tokens(line : StringView) -> Array[String] {
+  let out : Array[String] = []
+  let tok = StringBuilder()
+  let flush = fn() {
+    if !tok.is_empty() {
+      out.push(tok.to_string())
+      tok.reset()
+    }
+  }
+  for ch in line {
+    if ch == ',' || ch == ';' || ch == ' ' || ch == '\t' || ch == '\r' {
+      flush()
+    } else {
+      tok.write_char(ch)
+    }
+  }
+  flush()
+  out
+}
+
+///|
+fn parse_opt_double(s : String) -> Double? {
+  Some(@string.parse_double(s[:])) catch {
+    _ => None
+  }
+}
+
+///|
+fn is_rr_header_name(name : String) -> Bool {
+  let lower = name.to_lower()
+  lower.contains("rr") || lower.contains("nn") || lower.contains("ibi")
+}
+
+///|
 /// Parse wearable / Kubios RR-interval CSV or plain-text exports into milliseconds.
 /// Supports comma, semicolon, tab, space, and newline delimiters, ignores `#` comment lines
-/// and non-numeric header tokens, and automatically converts seconds to milliseconds when
-/// the median value lies in `(0.1, 10.0)` (disable via `auto_convert_sec=false`).
+/// and non-numeric header tokens, detects multi-column tabular CSVs (e.g. `timestamp_s,rr_ms`
+/// or headerless monotonically increasing `(timestamp, rr)` pairs), and automatically converts
+/// seconds to milliseconds when the median value lies in `(0.1, 10.0)` (disable via
+/// `auto_convert_sec=false`).
 pub fn parse_rr_csv(
   text : String,
   auto_convert_sec~ : Bool = true,
 ) -> Array[Double] {
-  let raw_vals : Array[Double] = []
-  let tok = StringBuilder()
-  let flush = fn() {
-    if !tok.is_empty() {
-      let s = tok.to_string()
-      tok.reset()
-      let parsed : Double? = Some(@string.parse_double(s[:])) catch {
-        _ => None
-      }
-      match parsed {
-        Some(v) => if v > 0.0 && !v.is_nan() { raw_vals.push(v) }
-        None => ()
-      }
-    }
-  }
+  let rows : Array[Array[String]] = []
   for raw_line in text[:].split("\n") {
     let line = raw_line.trim()
     if line.is_empty() || line.has_prefix("#") {
       continue
     }
-    for ch in line {
-      if ch == ',' || ch == ';' || ch == ' ' || ch == '\t' || ch == '\r' {
-        flush()
-      } else {
-        tok.write_char(ch)
+    let toks = split_csv_tokens(line)
+    if !toks.is_empty() {
+      rows.push(toks)
+    }
+  }
+  if rows.is_empty() {
+    return []
+  }
+
+  // Detect optional multi-column header naming an RR / NN / IBI column
+  let mut header_col : Int32? = None
+  let mut header_ncols = 0
+  let mut start_row = 0
+  let first = rows[0]
+  let mut first_has_number = false
+  for s in first {
+    if parse_opt_double(s) is Some(_) {
+      first_has_number = true
+      break
+    }
+  }
+  if !first_has_number {
+    start_row = 1
+    if first.length() >= 2 {
+      for c = 0; c < first.length(); c = c + 1 {
+        if is_rr_header_name(first[c]) {
+          header_col = Some(c)
+          header_ncols = first.length()
+          break
+        }
       }
     }
-    flush()
   }
+
+  let data_rows : Array[Array[Double]] = []
+  let mut all_match_header_ncols = header_col is Some(_)
+  for r = start_row; r < rows.length(); r = r + 1 {
+    let toks = rows[r]
+    if header_col is Some(_) && toks.length() < header_ncols {
+      all_match_header_ncols = false
+    }
+    let nums : Array[Double] = []
+    for s in toks {
+      match parse_opt_double(s) {
+        Some(v) => if !v.is_nan() { nums.push(v) }
+        None => ()
+      }
+    }
+    if !nums.is_empty() {
+      data_rows.push(nums)
+    }
+  }
+
+  let raw_vals : Array[Double] = []
+  match (header_col, all_match_header_ncols) {
+    (Some(col), true) if !data_rows.is_empty() =>
+      for r = start_row; r < rows.length(); r = r + 1 {
+        let toks = rows[r]
+        if col < toks.length() {
+          match parse_opt_double(toks[col]) {
+            Some(v) => if v > 0.0 && !v.is_nan() { raw_vals.push(v) }
+            None => ()
+          }
+        }
+      }
+    _ => {
+      // Detect headerless 2-column `(monotonic_timestamp_or_index, rr)` tables
+      let mut is_two_col_table = data_rows.length() >= 3
+      if is_two_col_table {
+        for r = 0; r < data_rows.length(); r = r + 1 {
+          if data_rows[r].length() != 2 {
+            is_two_col_table = false
+            break
+          }
+          if r > 0 && data_rows[r][0] <= data_rows[r - 1][0] {
+            is_two_col_table = false
+            break
+          }
+        }
+      }
+      if is_two_col_table {
+        for row in data_rows {
+          let v = row[1]
+          if v > 0.0 {
+            raw_vals.push(v)
+          }
+        }
+      } else {
+        for row in data_rows {
+          for v in row {
+            if v > 0.0 {
+              raw_vals.push(v)
+            }
+          }
+        }
+      }
+    }
+  }
+
   if raw_vals.is_empty() || !auto_convert_sec {
     return raw_vals
   }

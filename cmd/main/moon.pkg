@@ -1,6 +1,9 @@
 import {
   "moonbitlang/core/env",
   "ssyy6619/moon_cardio" @cardio,
+  "ssyy6619/moon_cardio/dsp",
+  "ssyy6619/moon_cardio/synth",
+  "ssyy6619/moon_cardio/viz",
 }
 
 pkgtype(kind: "executable")
